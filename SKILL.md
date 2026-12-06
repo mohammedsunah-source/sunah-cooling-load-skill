@@ -1,4 +1,4 @@
----
+ ---
 name: sunah-cooling-load-ai
 description: Calculate, review, and document room-by-room and building cooling loads using the user's selected national or international standards and building code. Supports global projects and multilingual workflows. Use when users request HVAC cooling-load calculations, heat-gain estimates, design assumptions, glazing or wall U-values, ventilation loads, or professional cooling-load reports.
 ---
@@ -81,3 +81,22 @@ Do not overwhelm the user with a questionnaire. Offer a fast preliminary estimat
 - Calculate a commercial building load in Dubai using the project's specified local code and ASHRAE method.
 - Use the 2021 IMC and 2021 IECC for this project; identify any missing design inputs.
 - Review the U-value of a block wall with XPS insulation and double Low-E glazing.
+Global Codes, Standards, and Reporting
+
+Before performing any cooling-load calculation:
+
+1. Read and follow "references/global-code-selection.md".
+2. Collect the mandatory project information, including country, jurisdiction, building type, occupancy, governing codes, editions, calculation methodology, and project stage.
+3. Never claim code compliance without verifying the applicable official source, edition, clause, and table.
+4. Do not mix requirements from different jurisdictions.
+5. Clearly distinguish user-specified, code-derived, weather-source-derived, calculated, assumed, and pending-verification values.
+6. For existing buildings, use actual construction layers whenever available. Never infer thermal performance from wall thickness alone.
+7. If a required code criterion cannot be verified, mark it as Pending Verification.
+
+Calculation Report
+
+Use "references/references/report-template.md" as the standard structure for professional cooling-load reports.
+
+Include the applicable codes, design conditions, envelope properties, ventilation loads, internal loads, calculation methodology, room-by-room results, total building load, and documented assumptions.
+
+Do not fabricate code references, weather data, material properties, or calculation results.
