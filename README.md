@@ -31,6 +31,10 @@ The RTS engine was compared with BESTEST Case 600/900 on design-day conditions o
 
 This is a decision-support tool. A licensed engineer must review the inputs and results before they are used for design or procurement. Verify code values against the official edition.
 
+## License
+
+MIT. See `LICENSE`. Provided as is, without warranty.
+
 ## Contact
 
 Eng. Mohammed Sunah - mohammed.sunah@gmail.com
