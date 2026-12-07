@@ -1,0 +1,10 @@
+{"_note": "TEST FIXTURE ONLY - illustrative numbers to exercise the engine, not project data.",
+ "location": {"name": "Jeddah (test)", "lat": 21.7, "lon": 39.18, "tz": 3, "elev_m": 15},
+ "design": {"db": 41.0, "range": 10.0, "doy": 196},
+ "indoor": {"db": 24.0, "rh": 50},
+ "gains": {"person_sensible_w": 72, "person_latent_w": 45, "lighting_w_m2": 6},
+ "ventilation": {"l_s_person": 2.5, "l_s_m2": 0.3, "conditions": [{"name": "dry", "db": 41.0, "w_kg_kg": 0.011}, {"name": "humid", "db": 36.0, "w_kg_kg": 0.026}]},
+ "rooms": [
+  {"name": "Living", "area_m2": 30, "people": 3, "equipment_w_m2": 10, "windows": [{"area_m2": 5, "azimuth": 180, "u": 2.89, "shgc": 0.25}], "walls": [{"area_m2": 8, "azimuth": 180, "u": 0.312}]},
+  {"name": "Bedroom", "area_m2": 14, "people": 2, "equipment_w_m2": 3, "windows": [{"area_m2": 2.5, "azimuth": 270, "u": 2.89, "shgc": 0.25}], "walls": [{"area_m2": 6, "azimuth": 270, "u": 0.312}]}
+ ]}

@@ -1,0 +1,240 @@
+{
+ "_note": "TEST FIXTURE ONLY - illustrative numbers, not project data.",
+ "location": {
+  "name": "Jeddah (test)",
+  "lat": 21.7,
+  "lon": 39.18,
+  "tz": 3,
+  "elev_m": 15
+ },
+ "design": {
+  "db": 41,
+  "range": 10,
+  "doy": 196
+ },
+ "indoor": {
+  "db": 24,
+  "rh": 50
+ },
+ "gains": {
+  "person_sensible_w": 72,
+  "person_latent_w": 45,
+  "lighting_w_m2": 6
+ },
+ "ventilation": {
+  "l_s_person": 2.5,
+  "l_s_m2": 0.3,
+  "conditions": [
+   {
+    "name": "dry",
+    "db": 41,
+    "wb": 22
+   },
+   {
+    "name": "humid",
+    "db": 36,
+    "wb": 28
+   }
+  ]
+ },
+ "constructions": {
+  "ext_wall_block": {
+   "absorptance": 0.675,
+   "layers": [
+    {
+     "d": 0.02,
+     "k": 0.72,
+     "rho": 1860,
+     "cp": 840
+    },
+    {
+     "d": 0.2,
+     "k": 0.9,
+     "rho": 1800,
+     "cp": 840
+    },
+    {
+     "d": 0.05,
+     "k": 0.035,
+     "rho": 30,
+     "cp": 1400
+    },
+    {
+     "d": 0.02,
+     "k": 0.72,
+     "rho": 1860,
+     "cp": 840
+    }
+   ]
+  },
+  "slab": {
+   "layers": [
+    {
+     "d": 0.2,
+     "k": 1.4,
+     "rho": 2300,
+     "cp": 880
+    }
+   ]
+  },
+  "partition": {
+   "layers": [
+    {
+     "d": 0.1,
+     "k": 0.9,
+     "rho": 1800,
+     "cp": 840
+    }
+   ]
+  },
+  "roof_c": {
+   "absorptance": 0.7,
+   "layers": [
+    {
+     "d": 0.05,
+     "k": 1.4,
+     "rho": 2100,
+     "cp": 880
+    },
+    {
+     "d": 0.08,
+     "k": 0.035,
+     "rho": 30,
+     "cp": 1400
+    },
+    {
+     "d": 0.15,
+     "k": 1.4,
+     "rho": 2300,
+     "cp": 880
+    }
+   ]
+  }
+ },
+ "floor_multipliers": {
+  "F1": 1
+ },
+ "rooms": [
+  {
+   "name": "Living",
+   "floor": "F1",
+   "apartment": "A1",
+   "area_m2": 30,
+   "people": 3,
+   "equipment_w_m2": 10,
+   "windows": [
+    {
+     "area_m2": 5,
+     "azimuth": 180,
+     "u": 2.89,
+     "shgc": 0.25
+    }
+   ],
+   "walls": [
+    {
+     "area_m2": 9,
+     "azimuth": 180,
+     "construction": "ext_wall_block"
+    }
+   ],
+   "floor_construction": "slab",
+   "ceiling_construction": "slab",
+   "partitions_m2": 25,
+   "partition_construction": "partition"
+  },
+  {
+   "name": "Bedroom",
+   "floor": "F1",
+   "apartment": "A1",
+   "area_m2": 14,
+   "people": 2,
+   "equipment_w_m2": 3,
+   "windows": [
+    {
+     "area_m2": 2.5,
+     "azimuth": 270,
+     "u": 2.89,
+     "shgc": 0.25
+    }
+   ],
+   "walls": [
+    {
+     "area_m2": 9,
+     "azimuth": 270,
+     "construction": "ext_wall_block"
+    }
+   ],
+   "floor_construction": "slab",
+   "ceiling_construction": "slab",
+   "partitions_m2": 25,
+   "partition_construction": "partition"
+  },
+  {
+   "name": "Bedroom 2",
+   "floor": "F1",
+   "apartment": "A2",
+   "area_m2": 14,
+   "people": 2,
+   "equipment_w_m2": 3,
+   "windows": [
+    {
+     "area_m2": 2.5,
+     "azimuth": 90,
+     "u": 2.89,
+     "shgc": 0.25
+    }
+   ],
+   "walls": [
+    {
+     "area_m2": 9,
+     "azimuth": 90,
+     "construction": "ext_wall_block"
+    }
+   ],
+   "floor_construction": "slab",
+   "ceiling_construction": "slab",
+   "partitions_m2": 25,
+   "partition_construction": "partition"
+  }
+ ],
+ "meta": {
+  "title": "Cooling Load Study - Test Fixture",
+  "project": "Test fixture",
+  "client": "-",
+  "location": "Jeddah (test)",
+  "report_no": "SUN-TEST-002",
+  "revision": "0",
+  "date": "2026-12-07",
+  "prepared_by": "SUNAH Cooling Load AI"
+ },
+ "scope": [
+  "Engine smoke test using illustrative inputs."
+ ],
+ "register": [
+  {
+   "name": "Outdoor design DB",
+   "value": 41,
+   "unit": "C",
+   "tag": "Assumed",
+   "source": "test fixture",
+   "use": "design day"
+  },
+  {
+   "name": "Indoor setpoint",
+   "value": 24,
+   "unit": "C",
+   "tag": "User-Provided",
+   "source": "test fixture",
+   "use": "all rooms"
+  }
+ ],
+ "assumptions": [
+  "Illustrative inputs only."
+ ],
+ "limitations": [
+  "Not project data."
+ ],
+ "references": [
+  "ASHRAE Handbook - Fundamentals, Ch.18 (RTS)."
+ ]
+}

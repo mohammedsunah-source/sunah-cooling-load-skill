@@ -4,7 +4,7 @@ Sections (in order): 1 Cover (SUNAH) | 2 Project/client/location | 3 Report no.,
 
 report.json:
 {
- "meta": {"title","project","client","location","report_no","revision","date","prepared_by","status":"final|partial","withheld_reason":"(partial only)"},
+ "meta": {"title","project","client","location","report_no","revision","date","prepared_by","status":"final|preliminary|partial","preliminary_reason":"(preliminary only)","withheld_reason":"(partial only)"},
  "summary": ["bullet", ...],
  "sections": [ {"title": "...", "paragraphs": ["..."], "table": {"columns": [...], "rows": [[...]]} } ],
  "values": [ {"name","value","unit","tag","source","use"} ],
@@ -12,4 +12,6 @@ report.json:
              "building": {"sensible_kw","latent_kw","total_kw"} or null when withheld},
  "assumptions": ["..."], "limitations": ["..."], "references": ["..."]
 }
-Building BTU/h and TR are derived by the
+Building BTU/h and TR are derived by the script from total_kw. Status "preliminary": the PDF shows an orange PRELIMINARY notice with preliminary_reason; add the sensitivity table as a section and list open-model inputs under assumptions. Status "partial": building may be null; the PDF then shows a "withheld" notice with the reason.
+
+Logo: drawn by build_report.py on the cover (inverse, large) and in the header of every page. No extra fields needed.

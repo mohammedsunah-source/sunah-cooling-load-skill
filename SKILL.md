@@ -7,7 +7,7 @@ description: Engineering cooling-load skill (SUNAH). Extracts data from CAD draw
 
 Turns drawings + project data into a documented, defensible cooling-load study and a final PDF report.
 Governing rule: **extract first, check code second, calculate third, document every value, then issue the report.**
-Never state a result you cannot defend. Never invent a value.
+Never state a result you cannot defend. Validation honesty: the engine is internally consistent (selftest) and was checked informally on ASHRAE 140 Case 600/900 (validation/README.md: with `design.shgc_angular` true the low-mass case reaches 3.96-6.76 kW and high-mass 2.89-4.94 kW over Jul-Sep vs reference 5.97-7.19 and 2.89-3.93 kW), but it is NOT a certified benchmark and NOT compared with HAP; never write "validated". Use `design.shgc_angular: true` for glazing-heavy projects and tag it Assumed (generic curve) unless manufacturer data exist. Report contact: mohammed.sunah@gmail.com (printed on cover and every page). Never invent a value.
 
 ## 0. Relevance discipline (read first)
 
@@ -26,12 +26,19 @@ Never state a result you cannot defend. Never invent a value.
    2. ASHRAE: 62.1/62.2 ventilation, 90.1 envelope, 55 comfort, Fundamentals (occupancy gains, lighting/equipment densities, glazing data), climatic design data (ASHRAE Climatic Design Conditions / Weather Data Viewer).
    3. Other open sources: national met services, EnergyPlus/EPW weather files, CIBSE Guide A, EN/ISO tables, manufacturer-independent databases.
    Record source name, edition, section/table, page where possible. See `references/value-classification.md`.
+   Open-source ladder that worked in practice (try in order, note what was blocked): SBC 601/602 Table for the climate zone (envelope U/SHGC; verify against the official edition if taken from a third-party copy) → NOAA NCEI Engineering Weather Data (design DB/MCWB by station) → Climate.OneBuilding TMYx/EPW for the same station (binary zip: needs a shell with network access) → ASHRAE clear-sky taub/taud and Climatic Design Conditions → NASA POWER (solar) → ASHRAE 62.1 Table 6.2.2.1 / 62.2 for ventilation → ASHRAE Fundamentals Ch.18 for people, lighting and equipment gains. Login-walled sources (Scribd, paid HAP data) count as not accessible; never reconstruct their values from memory.
 5. **Single missing-inputs message** (see section 2). Send it **once**, only after steps 2-4 are exhausted.
-6. **Calculate** - see `references/calculation-method.md`. Claim RTS or Heat Balance only if the full steps were really executed; otherwise name the method actually used.
-7. **Review** - units, double counting, sensible/latent balance, non-coincident peaks, reasonableness check (W/m² only as a sanity check, never as the result).
-8. **Issue the PDF** - section 4.
+6. **Calculate** - write `input.json` (schema in `references/calculation-method.md`: location, design day, indoor, constructions with real layers, rooms with floor/apartment, gains, ventilation, `register` of tagged values, `meta`, `references`), then:
+   `python scripts/selftest.py` (engine conservation tests, must PASS) → `python scripts/rts_engine.py input.json -o result.json --sensitivity`.
+   The engine runs the ASHRAE Radiant Time Series procedure from the real layer properties and aggregates room → apartment → floor → building (coincident peaks, floor multipliers). `scripts/cooling_calc.py` is only the quick steady-state estimator, never the issued method.
+7. **Audit (blocking)** - `python scripts/audit.py input.json result.json --extracted extracted.json -o audit.json`. Any ERROR blocks the report: fix the input or tell the user what is wrong. WARN/INFO are carried into Appendix A. Seeded-error behaviour: code-limit violations, wet bulb above dry bulb, missing constructions, implausible areas/U/SHGC, coincidence breaks, unit mismatches, missing tags/sources, Arabic text in the report.
+8. **Plan heat map** - give each room a `plan_xy` (a DXF point inside the room, taken from its label), then `python -c "import json,sys; sys.path.insert(0,'scripts'); import plan_heatmap as P; json.dump(P.values_from_result(json.load(open('input.json')), json.load(open('result.json'))), open('plan_values.json','w'))"` and `python scripts/plan_heatmap.py extracted.json plan_values.json -o plan_heatmap.png`. The map colours each room by its calculated W/m² with a graded colour bar, overlays walls, glazing and doors, labels kW and W/m². Room totals are exact; the gradient inside a room is indicative and the report caption says so. Read the printed warnings (open-plan rooms split by stated area) and look at the PNG before using it.
+9. **Issue the PDF** - section 4 (pass `--plan plan_heatmap.png` to `assemble_report.py`).
 
-If critical inputs are still missing after the user's reply, issue a **partial** report that clearly shows what is complete, what is not, and withholds the final load/TR (see section 3).
+Report status (set `meta.status`):
+- `final` - all core inputs are Extracted / Code-Based / Standard-Based / Weather-Based / User-Provided.
+- `preliminary` - core inputs exist except measured solar/weather series. Allowed ONLY after the research ladder in step 4 was exhausted. Run `scripts/rts_engine.py` (solar from the declared open Hottel clear-sky model; the engine sets status preliminary automatically), show the result with a sensitivity table (`--sensitivity`), label it PRELIMINARY on the cover page and in the summary, state which inputs are Assumed, and never recommend equipment selection from it.
+- `partial` - core inputs unresolved (location, areas, envelope or occupancy basis): withhold the final load/TR and say why (section 3).
 
 ## 2. The single missing-inputs message
 
@@ -65,12 +72,12 @@ Typical items that are legitimately missing (check each before asking): project 
 
 ## 4. Final PDF report
 
-Build with `python scripts/build_report.py report.json -o SUNAH_Cooling_Load_Report.pdf` (English; do not pass `--lang ar` unless the user explicitly asks for an Arabic report later).
+Assemble with `python scripts/assemble_report.py input.json result.json audit.json -o report.json` (all numbers come from the engine, none typed by hand), then `python scripts/build_report.py report.json -o SUNAH_Cooling_Load_Report.pdf` (charts, tables, audit appendix, logo). The SUNAH logo (`scripts/sunah_logo.py`, copies in `assets/`) is drawn automatically on the cover and in the header of every page; never replace it with another brand mark. (English; do not pass `--lang ar` unless the user explicitly asks for an Arabic report later).
 Prepare `report.json` per the schema in `references/report-structure.md` (21 sections: cover, project data, executive summary, scope, codes, weather, design conditions, drawing analysis, envelope, glazing, internal loads, ventilation, method, room results, apartment/floor/building results, sensible/latent/total tables, assumptions, limitations, references, calculation appendix). Include only calculated results, no filler, units consistent (kW, BTU/h, TR), page numbers, tag column on every input table.
 
 All report text in `report.json` (summary, sections, assumptions, limitations) is written in English; Arabic room names from the drawing are given as an English translation plus the original name in the appendix only.
 
-After building, open the PDF pages as images and check tables, alignment and Arabic rendering before presenting with `present_files`. Final chat message: 2-3 lines (what the PDF covers, total result or what is withheld and why). No extra explanation.
+After building, open the PDF pages as images and check the logo, tables and alignment before presenting with `SendUserFile`. Final chat message: 2-3 lines (what the PDF covers, total result or what is withheld and why). No extra explanation.
 
 ## 5. Reference files
 
@@ -78,3 +85,5 @@ After building, open the PDF pages as images and check tables, alignment and Ara
 - `references/value-classification.md` - tags, source citation, research order
 - `references/calculation-method.md` - load components, RTS/HB honesty rules, ventilation, units
 - `references/report-structure.md` - report.json schema and section list
+- Scripts: `dxf_extract.py`, `psychro.py` (ASHRAE Ch.1, self-checked), `rts_engine.py` (RTS), `selftest.py`, `audit.py`, `assemble_report.py`, `build_report.py`, `sunah_logo.py`, `cooling_calc.py` (quick estimate only)
+- `examples/test_fixture/input_rts.json` - full pipeline fixture (illustrative numbers, not project data)

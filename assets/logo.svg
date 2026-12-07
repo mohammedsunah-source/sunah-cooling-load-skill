@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3.6 1" width="720" height="200">
+<g transform="scale(1,-1) translate(0,-1)"><rect x="0" y="0" width="1" height="1" rx="0.22" fill="#12355B"/>
+<line x1="0.5000" y1="0.5000" x2="0.5000" y2="0.8400" stroke="#FFFFFF" stroke-width="0.048" stroke-linecap="round"/>
+<line x1="0.5000" y1="0.7100" x2="0.5919" y2="0.7871" stroke="#FFFFFF" stroke-width="0.034" stroke-linecap="round"/>
+<line x1="0.5000" y1="0.7100" x2="0.4081" y2="0.7871" stroke="#FFFFFF" stroke-width="0.034" stroke-linecap="round"/>
+<line x1="0.5000" y1="0.7900" x2="0.5536" y2="0.8350" stroke="#FFFFFF" stroke-width="0.03" stroke-linecap="round"/>
+<line x1="0.5000" y1="0.7900" x2="0.4464" y2="0.8350" stroke="#FFFFFF" stroke-width="0.03" stroke-linecap="round"/>
+<line x1="0.5000" y1="0.5000" x2="0.2056" y2="0.6700" stroke="#FFFFFF" stroke-width="0.048" stroke-linecap="round"/>
+<line x1="0.3181" y1="0.6050" x2="0.2973" y2="0.7232" stroke="#FFFFFF" stroke-width="0.034" stroke-linecap="round"/>
+<line x1="0.3181" y1="0.6050" x2="0.2054" y2="0.5640" stroke="#FFFFFF" stroke-width="0.034" stroke-linecap="round"/>
+<line x1="0.2489" y1="0.6450" x2="0.2367" y2="0.7139" stroke="#FFFFFF" stroke-width="0.03" stroke-linecap="round"/>
+<line x1="0.2489" y1="0.6450" x2="0.1831" y2="0.6211" stroke="#FFFFFF" stroke-width="0.03" stroke-linecap="round"/>
+<line x1="0.5000" y1="0.5000" x2="0.2056" y2="0.3300" stroke="#FFFFFF" stroke-width="0.048" stroke-linecap="round"/>
+<line x1="0.3181" y1="0.3950" x2="0.2054" y2="0.4360" stroke="#FFFFFF" stroke-width="0.034" stroke-linecap="round"/>
+<line x1="0.3181" y1="0.3950" x2="0.2973" y2="0.2768" stroke="#FFFFFF" stroke-width="0.034" stroke-linecap="round"/>
+<line x1="0.2489" y1="0.3550" x2="0.1831" y2="0.3789" stroke="#FFFFFF" stroke-width="0.03" stroke-linecap="round"/>
+<line x1="0.2489" y1="0.3550" x2="0.2367" y2="0.2861" stroke="#FFFFFF" stroke-width="0.03" stroke-linecap="round"/>
+<line x1="0.5000" y1="0.5000" x2="0.5000" y2="0.1600" stroke="#FFFFFF" stroke-width="0.048" stroke-linecap="round"/>
+<line x1="0.5000" y1="0.2900" x2="0.4081" y2="0.2129" stroke="#FFFFFF" stroke-width="0.034" stroke-linecap="round"/>
+<line x1="0.5000" y1="0.2900" x2="0.5919" y2="0.2129" stroke="#FFFFFF" stroke-width="0.034" stroke-linecap="round"/>
+<line x1="0.5000" y1="0.2100" x2="0.4464" y2="0.1650" stroke="#FFFFFF" stroke-width="0.03" stroke-linecap="round"/>
+<line x1="0.5000" y1="0.2100" x2="0.5536" y2="0.1650" stroke="#FFFFFF" stroke-width="0.03" stroke-linecap="round"/>
+<line x1="0.5000" y1="0.5000" x2="0.7944" y2="0.3300" stroke="#FFFFFF" stroke-width="0.048" stroke-linecap="round"/>
+<line x1="0.6819" y1="0.3950" x2="0.7027" y2="0.2768" stroke="#FFFFFF" stroke-width="0.034" stroke-linecap="round"/>
+<line x1="0.6819" y1="0.3950" x2="0.7946" y2="0.4360" stroke="#FFFFFF" stroke-width="0.034" stroke-linecap="round"/>
+<line x1="0.7511" y1="0.3550" x2="0.7633" y2="0.2861" stroke="#FFFFFF" stroke-width="0.03" stroke-linecap="round"/>
+<line x1="0.7511" y1="0.3550" x2="0.8169" y2="0.3789" stroke="#FFFFFF" stroke-width="0.03" stroke-linecap="round"/>
+<line x1="0.5000" y1="0.5000" x2="0.7944" y2="0.6700" stroke="#FFFFFF" stroke-width="0.048" stroke-linecap="round"/>
+<line x1="0.6819" y1="0.6050" x2="0.7946" y2="0.5640" stroke="#FFFFFF" stroke-width="0.034" stroke-linecap="round"/>
+<line x1="0.6819" y1="0.6050" x2="0.7027" y2="0.7232" stroke="#FFFFFF" stroke-width="0.034" stroke-linecap="round"/>
+<line x1="0.7511" y1="0.6450" x2="0.8169" y2="0.6211" stroke="#FFFFFF" stroke-width="0.03" stroke-linecap="round"/>
+<line x1="0.7511" y1="0.6450" x2="0.7633" y2="0.7139" stroke="#FFFFFF" stroke-width="0.03" stroke-linecap="round"/>
+<circle cx="0.5" cy="0.5" r="0.115" fill="#F28C28" stroke="#12355B" stroke-width="0.03"/></g>
+<text x="1.2" y="0.62" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="0.56" fill="#12355B">SUNAH</text>
+<text x="1.21" y="0.88" font-family="Arial, Helvetica, sans-serif" font-size="0.2" letter-spacing="0.02" fill="#5B6B7F">COOLING LOAD AI</text></svg>

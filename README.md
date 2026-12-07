@@ -1,5 +1,4 @@
 # SUNAH Cooling Load AI
-
-A Claude skill that extracts data from CAD (DXF) drawings, looks up code/ASHRAE/open-source inputs, lists missing inputs in one message, calculates cooling loads, and issues a final PDF report.
-
-Install: download the `.skill` file from Releases and open it in Claude, or copy this folder to `~/.claude/skills/`.
+Claude skill: DXF extraction, code and open-source lookup, one-message missing inputs, cooling-load calculation, branded English PDF report (logo on cover and every page).
+Contents: SKILL.md, references/, scripts/ (dxf_extract, cooling_calc, build_report, sunah_logo), assets/ (logo.svg/pdf/png), examples/test_fixture.
+Limits: the bundled engine is a preliminary open model, not RTS/Heat Balance. Verify code values against the official edition.
