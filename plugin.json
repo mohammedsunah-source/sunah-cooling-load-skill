@@ -1,0 +1,50 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "sunah-cooling-load-ai",
+  "version": "1.0.0",
+  "description": "Engineering cooling-load workflow for DXF-based room extraction, documented ASHRAE RTS calculations, engineering audits, and branded PDF reports.",
+  "author": {
+    "name": "Mohammed Sunah",
+    "email": "mohammed.sunah@gmail.com",
+    "url": "https://github.com/mohammedsunah-source"
+  },
+  "homepage": "https://github.com/mohammedsunah-source/sunah-cooling-load-skill",
+  "repository": "https://github.com/mohammedsunah-source/sunah-cooling-load-skill",
+  "license": "MIT",
+  "keywords": [
+    "HVAC",
+    "cooling-load",
+    "ASHRAE",
+    "RTS",
+    "DXF",
+    "mechanical-engineering"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "SUNAH Cooling Load AI",
+        "shortDescription": "HVAC cooling-load studies from CAD plans",
+        "longDescription": "Extract room geometry from DXF drawings, identify applicable codes and reference data, calculate room and building cooling loads with a documented ASHRAE Radiant Time Series workflow, run engineering audits, and prepare branded English PDF reports. Results are decision-support outputs and require review by a licensed engineer.",
+        "developerName": "Mohammed Sunah",
+        "category": "Utilities",
+        "capabilities": [
+          "DXF room and area extraction",
+          "Engineering cooling-load calculations",
+          "Automated input and result audits",
+          "Branded PDF report generation"
+        ],
+        "composerIcon": "./assets/icon.png",
+        "logo": "./assets/icon.png",
+        "brandColor": "#12355B",
+        "defaultPrompt": [
+          "Calculate the cooling load from this DXF plan.",
+          "Audit these HVAC cooling-load inputs and results.",
+          "Prepare a documented cooling-load PDF report."
+        ]
+      },
+      "publication": {
+        "release_notes": "Initial skills-only package. Includes the SUNAH cooling-load workflow, calculation scripts, references, examples, and validation notes."
+      }
+    }
+  }
+}
