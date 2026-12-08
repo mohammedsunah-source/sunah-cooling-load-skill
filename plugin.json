@@ -26,7 +26,7 @@
         "shortDescription": "HVAC cooling-load studies from CAD plans",
         "longDescription": "Extract room geometry from DXF drawings, identify applicable codes and reference data, calculate room and building cooling loads with a documented ASHRAE Radiant Time Series workflow, run engineering audits, and prepare branded English PDF reports. Results are decision-support outputs and require review by a licensed engineer.",
         "developerName": "Mohammed Sunah",
-        "category": "Utilities",
+        "category": "Productivity",
         "capabilities": [
           "DXF room and area extraction",
           "Engineering cooling-load calculations",

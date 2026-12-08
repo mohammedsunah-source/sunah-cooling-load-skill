@@ -4,7 +4,7 @@ This is the **skill source repository**, separate from the Android application r
 
 ## Build the two archives
 
-Copy `plugin.json` and `packaging/build_packages.py` into the skill repository, then run from its root:
+Run from the repository root (`plugin.json`, `requirements.txt` and `packaging/build_packages.py` are already here):
 
 ```bash
 python packaging/build_packages.py

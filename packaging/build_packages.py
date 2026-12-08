@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "dist"
 SKILL_NAME = "sunah-cooling-load-ai"
 INCLUDE_DIRS = ("scripts", "references", "assets", "examples", "validation")
-INCLUDE_FILES = ("SKILL.md", "LICENSE")
+INCLUDE_FILES = ("SKILL.md", "LICENSE", "requirements.txt")
 
 
 def validate() -> dict:
