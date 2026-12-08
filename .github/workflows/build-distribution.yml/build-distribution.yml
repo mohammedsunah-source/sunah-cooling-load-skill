@@ -1,0 +1,38 @@
+
+name: Build SUNAH Distribution
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'packaging/**'
+      - 'plugin.json'
+      - 'SKILL.md'
+      - 'scripts/**'
+      - 'references/**'
+      - 'assets/**'
+      - 'examples/**'
+      - 'validation/**'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build ZIP packages
+        run: python packaging/build_packages.py
+
+      - name: Upload distribution files
+        uses: actions/upload-artifact@v4
+        with:
+          name: SUNAH-Distribution
+          path: dist/*.zip
