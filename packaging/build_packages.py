@@ -36,6 +36,12 @@ def validate() -> dict:
     mcp_config = json.loads(mcp_path.read_text(encoding="utf-8"))
     if not isinstance(mcp_config.get("mcpServers"), dict) or not mcp_config["mcpServers"]:
         raise SystemExit("ERROR: mcp.json must declare at least one MCP server.")
+    for server_name, server in mcp_config["mcpServers"].items():
+        if server.get("type") != "streamable-http" or not str(server.get("url", "")).startswith("https://"):
+            raise SystemExit(f"ERROR: MCP server {server_name!r} must use streamable-http and a public HTTPS URL.")
+        auth = server.get("extensions", {}).get("com.openai", {}).get("auth", {})
+        if auth.get("type") != "oauth" or auth.get("client", {}).get("mode") != "dcr":
+            raise SystemExit(f"ERROR: MCP server {server_name!r} must declare OAuth DCR authentication.")
     if manifest.get("name") != SKILL_NAME or not manifest.get("version"):
         raise SystemExit("ERROR: invalid plugin name or missing version.")
 
