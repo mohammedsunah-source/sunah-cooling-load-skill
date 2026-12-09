@@ -1,59 +1,35 @@
-<p align="center">
-  <img src="assets/icon.png" alt="SUNAH Cooling Load AI logo" width="160">
-</p>
+# SUNAH Cooling Load AI
 
-<h1 align="center">SUNAH Cooling Load AI</h1>
+A portable, skills-only HVAC cooling-load assistant for **ChatGPT and Claude**. Upload the skill ZIP to a supported skill interface; no MCP server, OAuth setup, Render deployment, or plugin manifest is required.
 
-<p align="center">A Claude skill for HVAC cooling-load calculation: DXF plan in, branded PDF report out.</p>
+## What the skill does
+- Extracts room geometry, areas, openings and text from DXF drawings.
+- Identifies the governing code and authority having jurisdiction for the project location.
+- Researches code, climate, envelope, ventilation and internal-load inputs, recording sources and assumptions.
+- Calculates room, zone, floor and building cooling loads using the documented ASHRAE Radiant Time Series workflow.
+- Audits inputs and results, flags missing or inconsistent data, and prepares an English PDF report when the host can execute the included scripts and dependencies.
 
-## What it does
+## Skill contents
+- `SKILL.md` — main instructions and workflow.
+- `references/` — calculation method, CAD extraction, value classification and report structure.
+- `scripts/` — DXF extraction, RTS engine, audits, psychrometrics, heat maps and PDF report generation.
+- `assets/` — SUNAH branding.
+- `examples/` — illustrative input fixtures.
+- `validation/` — internal checks and benchmark comparison notes.
 
-- Extracts rooms, areas and openings from a DXF plan.
-- Identifies the governing building code for the project location (for example SBC in Saudi Arabia, ASHRAE, CIBSE, EN/ISO, IMC/IECC) and looks up envelope data (U-values, SHGC) and ventilation requirements from the code and open sources.
-- Calculates cooling load per room, zone, floor and building with an ASHRAE RTS (Radiant Time Series) engine.
-- Lists every missing input in a single message instead of asking one at a time.
-- Issues an English PDF report with a plan heat map. Every value is tagged with its source, and no value is invented.
+## Install
+Download the standalone skill ZIP from the repository's GitHub Actions artifact or Releases, then upload it through the Skills interface supported by your ChatGPT or Claude account.
+The ZIP has `SKILL.md` at its root with its supporting folders alongside it. There is no plugin ZIP and no MCP service in this repository.
 
-## Contents
+## Runtime requirements and limitations
+The skill instructions are portable across ChatGPT and Claude. Actual execution of the included Python scripts and PDF generation requires a host runtime that supports file access and Python execution. Install dependencies from `requirements.txt` where needed. If the host cannot execute scripts, it must say so and must not claim that DXF extraction, calculation scripts, or PDF export ran.
+The DXF extractor does not imply DWG support. The BESTEST/ASHRAE 140 comparison is informal and limited; it is not certification or full annual validation. Outputs are engineering decision-support and require qualified engineer review before design, procurement or construction.
 
-- `SKILL.md` - skill instructions
-- `references/` - reference data and method notes
-- `scripts/` - DXF extraction, RTS engine, psychrometrics, report builder
-- `assets/` - logo files
-- `examples/` - test fixture
-- `validation/` - BESTEST (ASHRAE 140) Case 600/900 check and its limits
-
-## Validation status
-
-The RTS engine was compared with BESTEST Case 600/900 on design-day conditions only. This is not a pass/fail certification and not a TMY3 annual comparison. See `validation/README.md` for the numbers and limits. Do not describe this tool as validated.
-
-## Important
-
-This is a decision-support tool. A licensed engineer must review the inputs and results before they are used for design or procurement. Verify code values against the official edition.
+## Build the skill ZIP
+```bash
+python packaging/build_packages.py
+```
+Output: `dist/SUNAH-Cooling-Load-AI-Skill.zip`.
 
 ## License
-
-MIT. See `LICENSE`. Provided as is, without warranty.
-
-## Contact
-
-Eng. Mohammed Sunah - mohammed.sunah@gmail.com
-
-
-## Auth0 OAuth protection for the MCP server
-
-The HTTP MCP endpoint is an OAuth-protected resource. Auth0 issues access tokens; SUNAH validates them and does not issue tokens or store Auth0 client secrets.
-
-Configure the Render web service with:
-- `AUTH0_ISSUER=https://YOUR_TENANT.us.auth0.com/`
-- `AUTH0_AUDIENCE=https://YOUR_PUBLIC_RENDER_HOST/mcp`
-- `SUNAH_PUBLIC_URL=https://YOUR_PUBLIC_RENDER_HOST`
-- `SUNAH_REQUIRED_SCOPE=sunah:calculate`
-
-In Auth0, create an API using the exact audience above, select **RS256**, and add an API permission named `sunah:calculate`. Grant that permission to the OAuth client that will obtain access tokens. Request an access token for the API audience and include the permission in the token's `scope` claim.
-
-SUNAH validates the RS256 signature against the Auth0 JWKS, plus issuer, audience, expiry, and the configured scope. It publishes OAuth Protected Resource Metadata at:
-- `/.well-known/oauth-protected-resource`
-- `/.well-known/oauth-protected-resource/mcp`
-
-The Auth0 tenant is the authorization server. This service is not an OAuth authorization server and does not implement dynamic client registration; the MCP host must support a pre-registered Auth0 client / authorization-server configuration. Never put an Auth0 client secret in this resource server. The legacy `SUNAH_API_TOKEN` is used only when Auth0 issuer/audience are not configured.
+MIT. See `LICENSE`.
