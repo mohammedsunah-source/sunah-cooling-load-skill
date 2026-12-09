@@ -13,7 +13,7 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 import uvicorn
 
-from auth import BearerTokenMiddleware
+from auth import Auth0JWTMiddleware
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
@@ -157,5 +157,11 @@ def sunah_run_selftest() -> dict[str, Any]:
 
 if __name__ == "__main__":
     app = mcp.streamable_http_app()
-    app = BearerTokenMiddleware(app, os.getenv("SUNAH_API_TOKEN"))
+    app = Auth0JWTMiddleware(
+        app,
+        issuer=os.getenv("AUTH0_ISSUER"),
+        audience=os.getenv("AUTH0_AUDIENCE"),
+        public_url=os.getenv("SUNAH_PUBLIC_URL"),
+        required_scope=os.getenv("SUNAH_REQUIRED_SCOPE", "sunah:calculate"),
+    )
     uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "10000")))
