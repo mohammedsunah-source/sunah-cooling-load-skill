@@ -9,6 +9,7 @@ on:
     paths:
       - 'packaging/**'
       - 'plugin.json'
+      - 'mcp.json'
       - 'requirements.txt'
       - 'SKILL.md'
       - 'scripts/**'
