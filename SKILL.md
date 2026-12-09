@@ -21,7 +21,7 @@ Never state a result you cannot defend. Validation honesty: the engine is intern
 1. **Receive** - list the uploaded files; read each one. If a file is referenced but missing, say so once, inside the missing-inputs message (step 5).
 2. **Extract** - for DXF run `python scripts/dxf_extract.py <file.dxf> -o extracted.json` (uses `ezdxf` if installed, otherwise a built-in parser). Read `references/cad-extraction.md` for the checks to apply. Mark every area/window as *measured* (geometry) or *text-stated*; unclosed or ambiguous items are **Unverified**, never repaired by guessing.
 3. **Identify the reference** - country, city, AHJ, governing code and edition, scope of applicability (building type, height, use). Do not assume Saudi because the user writes Arabic. Record binding code vs. calculation-method standard separately.
-4. **Research** (use web_search / web_fetch; do not skip) - search in this order before declaring anything unavailable:
+4. **Research** (use the host platform's web search and page-reading tools when available; do not skip) - search in this order before declaring anything unavailable. Tool names differ between ChatGPT and Claude; use the equivalent tools provided by the host.
    1. The governing code (e.g. SBC 601/602 energy provisions, IECC, local energy code) for envelope U-values/SHGC limits, ventilation and thermal requirements.
    2. ASHRAE: 62.1/62.2 ventilation, 90.1 envelope, 55 comfort, Fundamentals (occupancy gains, lighting/equipment densities, glazing data), climatic design data (ASHRAE Climatic Design Conditions / Weather Data Viewer).
    3. Other open sources: national met services, EnergyPlus/EPW weather files, CIBSE Guide A, EN/ISO tables, manufacturer-independent databases.
@@ -77,7 +77,7 @@ Prepare `report.json` per the schema in `references/report-structure.md` (21 sec
 
 All report text in `report.json` (summary, sections, assumptions, limitations) is written in English; Arabic room names from the drawing are given as an English translation plus the original name in the appendix only.
 
-After building, open the PDF pages as images and check the logo, tables and alignment before presenting with `SendUserFile`. Final chat message: 2-3 lines (what the PDF covers, total result or what is withheld and why). No extra explanation.
+After building, open the PDF pages as images and check the logo, tables and alignment before presenting the file using the host platform's available file-sharing mechanism. If the host cannot execute Python, access the required files, or inspect the generated PDF, disclose that limitation and do not claim completion. Final chat message: 2-3 lines (what the PDF covers, total result or what is withheld and why). No extra explanation.
 
 ## 5. Reference files
 
