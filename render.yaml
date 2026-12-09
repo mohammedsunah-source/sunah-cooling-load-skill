@@ -6,6 +6,10 @@ services:
     buildCommand: pip install -r requirements.txt -r mcp_server/requirements.txt
     startCommand: python mcp_server/server.py
     envVars:
+      - key: AUTH0_DOMAIN
+        sync: false
+      - key: AUTH0_AUDIENCE
+        sync: false
       - key: SUNAH_API_TOKEN
         sync: false
     autoDeploy: true
