@@ -10,14 +10,18 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from pydantic import AnyHttpUrl
 from mcp.server.fastmcp import FastMCP
-import uvicorn
+from mcp.server.auth.settings import AuthSettings
 
-from auth import BearerTokenMiddleware
+from auth0_verifier import load_auth0_settings
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
+
+REQUIRED_SCOPE = "sunah:access"
+token_verifier, auth0_issuer, resource_url = load_auth0_settings()
 
 mcp = FastMCP(
     "SUNAH Cooling Load AI",
@@ -32,6 +36,12 @@ mcp = FastMCP(
     port=int(os.getenv("PORT", "10000")),
     stateless_http=True,
     json_response=True,
+    token_verifier=token_verifier,
+    auth=AuthSettings(
+        issuer_url=AnyHttpUrl(auth0_issuer),
+        resource_server_url=AnyHttpUrl(resource_url),
+        required_scopes=[REQUIRED_SCOPE],
+    ),
 )
 
 MAX_DXF_BYTES = 10 * 1024 * 1024
@@ -156,6 +166,4 @@ def sunah_run_selftest() -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    app = mcp.streamable_http_app()
-    app = BearerTokenMiddleware(app, os.getenv("SUNAH_API_TOKEN"))
-    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "10000")))
+    mcp.run(transport="streamable-http")
