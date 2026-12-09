@@ -20,13 +20,15 @@ class OAuthBearerMiddleware:
 
     def __init__(self, app: Any, issuer: str | None, audience: str | None,
                  public_url: str | None, required_scope: str | None = None,
-                 legacy_token: str | None = None) -> None:
+                 legacy_token: str | None = None,
+                 openai_challenge: str | None = None) -> None:
         self.app = app
         self.issuer = (issuer or "").rstrip("/") + "/" if issuer else ""
         self.audience = (audience or "").rstrip("/")
         self.public_url = (public_url or "").rstrip("/")
         self.required_scope = (required_scope or "").strip()
         self.legacy_token = (legacy_token or "").encode("utf-8")
+        self.openai_challenge = (openai_challenge or "").strip()
         self.jwks = PyJWKClient(f"{self.issuer}.well-known/jwks.json") if self.issuer else None
 
     async def __call__(self, scope: dict[str, Any], receive: Any, send: Any) -> None:
@@ -35,6 +37,17 @@ class OAuthBearerMiddleware:
             return
 
         path = scope.get("path", "")
+        if path == "/.well-known/openai-apps-challenge" and scope.get("method") == "GET":
+            if self.openai_challenge:
+                body = self.openai_challenge.encode("utf-8")
+                await send({"type": "http.response.start", "status": 200, "headers": [
+                    (b"content-type", b"text/plain; charset=utf-8"),
+                    (b"content-length", str(len(body)).encode("ascii")),
+                ]})
+                await send({"type": "http.response.body", "body": body})
+            else:
+                await self._respond(send, 404, {"error": "OpenAI domain verification challenge is not configured."})
+            return
         if path in {
             "/.well-known/oauth-protected-resource",
             "/.well-known/oauth-protected-resource/mcp",
