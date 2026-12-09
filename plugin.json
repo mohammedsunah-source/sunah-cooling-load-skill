@@ -23,7 +23,7 @@
     "com.openai": {
       "interface": {
         "displayName": "SUNAH Cooling Load AI",
-        "shortDescription": "HVAC cooling-load studies from CAD plans",
+        "shortDescription": "HVAC Cooling Load Analysis",
         "longDescription": "Extract room geometry from DXF drawings, identify applicable codes and reference data, calculate room and building cooling loads with a documented ASHRAE Radiant Time Series workflow, run engineering audits, and prepare branded English PDF reports. Results are decision-support outputs and require review by a licensed engineer.",
         "developerName": "Mohammed Sunah",
         "category": "Productivity",
@@ -43,7 +43,7 @@
         ]
       },
       "publication": {
-        "release_notes": "Initial skills-only package. Includes the SUNAH cooling-load workflow, calculation scripts, references, examples, and validation notes."
+        "release_notes": "SUNAH cooling-load workflow with DXF extraction, documented ASHRAE RTS calculations, engineering audits, references, examples, and PDF report scripts. MCP server connection is configured separately in the developer dashboard."
       }
     }
   }
