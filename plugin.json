@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "sunah-cooling-load-ai",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Engineering cooling-load workflow for DXF-based room extraction, documented ASHRAE RTS calculations, engineering audits, and branded PDF reports.",
   "author": {
     "name": "Mohammed Sunah",
@@ -23,8 +23,8 @@
     "com.openai": {
       "interface": {
         "displayName": "SUNAH Cooling Load AI",
-        "shortDescription": "HVAC cooling-load studies from CAD plans",
-        "longDescription": "Extract room geometry from DXF drawings, identify applicable codes and reference data, calculate room and building cooling loads with a documented ASHRAE Radiant Time Series workflow, run engineering audits, and prepare branded English PDF reports. Results are decision-support outputs and require review by a licensed engineer.",
+        "shortDescription": "DXF Cooling Load Analysis",
+        "longDescription": "Analyze DXF building plans, extract room geometry, collect verified HVAC design inputs, calculate room and building cooling loads using the documented SUNAH methods, run engineering checks, and prepare PDF reports. Supports an ASHRAE Radiant Time Series workflow and a separate preliminary steady-state method. Outputs are decision-support only and must be reviewed by a qualified engineer before design or procurement use.",
         "developerName": "Mohammed Sunah",
         "category": "Productivity",
         "capabilities": [
@@ -40,7 +40,11 @@
           "Calculate the cooling load from this DXF plan.",
           "Audit these HVAC cooling-load inputs and results.",
           "Prepare a documented cooling-load PDF report."
-        ]
+        ],
+        "websiteURL": "https://github.com/mohammedsunah-source/sunah-cooling-load-skill",
+        "supportURL": "https://github.com/mohammedsunah-source/sunah-cooling-load-skill/issues",
+        "privacyPolicyURL": "https://github.com/mohammedsunah-source/sunah-cooling-load-skill/blob/main/PRIVACY.md",
+        "termsOfServiceURL": "https://github.com/mohammedsunah-source/sunah-cooling-load-skill/blob/main/TERMS.md"
       },
       "publication": {
         "release_notes": "Initial skills-only package. Includes the SUNAH cooling-load workflow, calculation scripts, references, examples, and validation notes."
