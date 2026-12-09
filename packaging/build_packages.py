@@ -30,6 +30,12 @@ def validate() -> dict:
         raise SystemExit("ERROR: plugin.json and SKILL.md must exist at repository root.")
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    mcp_path = ROOT / "mcp.json"
+    if not mcp_path.is_file():
+        raise SystemExit("ERROR: mcp.json is required for the remote MCP plugin package.")
+    mcp_config = json.loads(mcp_path.read_text(encoding="utf-8"))
+    if not isinstance(mcp_config.get("mcpServers"), dict) or not mcp_config["mcpServers"]:
+        raise SystemExit("ERROR: mcp.json must declare at least one MCP server.")
     if manifest.get("name") != SKILL_NAME or not manifest.get("version"):
         raise SystemExit("ERROR: invalid plugin name or missing version.")
 
@@ -88,6 +94,7 @@ def main() -> int:
     plugin_stage = DIST / "_plugin"
     plugin_stage.mkdir()
     shutil.copy2(ROOT / "plugin.json", plugin_stage / "plugin.json")
+    shutil.copy2(ROOT / "mcp.json", plugin_stage / "mcp.json")
     (plugin_stage / "assets").mkdir()
     shutil.copy2(ROOT / "assets" / "icon.png", plugin_stage / "assets" / "icon.png")
     copy_skill(plugin_stage / "skills" / SKILL_NAME)
