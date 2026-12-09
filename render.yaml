@@ -5,4 +5,7 @@ services:
     plan: free
     buildCommand: pip install -r requirements.txt -r mcp_server/requirements.txt
     startCommand: python mcp_server/server.py
+    envVars:
+      - key: SUNAH_API_TOKEN
+        sync: false
     autoDeploy: true
