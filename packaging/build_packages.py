@@ -39,6 +39,9 @@ def validate() -> dict:
     for rel in INCLUDE_FILES:
         if not (ROOT / rel).is_file():
             raise SystemExit(f"ERROR: required file is missing: {rel}")
+    for rel in ("mcp_server/server.py", "mcp_server/auth.py", "mcp_server/requirements.txt"):
+        if not (ROOT / rel).is_file():
+            raise SystemExit(f"ERROR: required MCP server file is missing: {rel}")
 
     text = skill_path.read_text(encoding="utf-8")
     if not text.startswith("---\n") or "\nname:" not in text or "\ndescription:" not in text:
@@ -80,13 +83,20 @@ def main() -> int:
     skill_zip = DIST / "SUNAH-Cooling-Load-AI-Skill.zip"
     zip_directory(skill_stage, skill_zip)
 
-    # Public plugin submission: plugin.json at ZIP root, skill in standard folder.
+    # Plugin upload: manifest at ZIP root, skill in its standard folder,
+    # plus the deployed MCP server source for the integrated distribution.
     plugin_stage = DIST / "_plugin"
     plugin_stage.mkdir()
     shutil.copy2(ROOT / "plugin.json", plugin_stage / "plugin.json")
     (plugin_stage / "assets").mkdir()
     shutil.copy2(ROOT / "assets" / "icon.png", plugin_stage / "assets" / "icon.png")
     copy_skill(plugin_stage / "skills" / SKILL_NAME)
+    shutil.copytree(
+        ROOT / "mcp_server",
+        plugin_stage / "mcp_server",
+        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", ".DS_Store"),
+    )
+    shutil.copy2(ROOT / "render.yaml", plugin_stage / "render.yaml")
     plugin_zip = DIST / "SUNAH-Cooling-Load-AI-Plugin.zip"
     zip_directory(plugin_stage, plugin_zip)
 
