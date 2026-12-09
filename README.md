@@ -38,3 +38,22 @@ MIT. See `LICENSE`. Provided as is, without warranty.
 ## Contact
 
 Eng. Mohammed Sunah - mohammed.sunah@gmail.com
+
+
+## Auth0 OAuth protection for the MCP server
+
+The HTTP MCP endpoint is an OAuth-protected resource. Auth0 issues access tokens; SUNAH validates them and does not issue tokens or store Auth0 client secrets.
+
+Configure the Render web service with:
+- `AUTH0_ISSUER=https://YOUR_TENANT.us.auth0.com/`
+- `AUTH0_AUDIENCE=https://YOUR_PUBLIC_RENDER_HOST/mcp`
+- `SUNAH_PUBLIC_URL=https://YOUR_PUBLIC_RENDER_HOST`
+- `SUNAH_REQUIRED_SCOPE=sunah:calculate`
+
+In Auth0, create an API using the exact audience above, select **RS256**, and add an API permission named `sunah:calculate`. Grant that permission to the OAuth client that will obtain access tokens. Request an access token for the API audience and include the permission in the token's `scope` claim.
+
+SUNAH validates the RS256 signature against the Auth0 JWKS, plus issuer, audience, expiry, and the configured scope. It publishes OAuth Protected Resource Metadata at:
+- `/.well-known/oauth-protected-resource`
+- `/.well-known/oauth-protected-resource/mcp`
+
+The Auth0 tenant is the authorization server. This service is not an OAuth authorization server and does not implement dynamic client registration; the MCP host must support a pre-registered Auth0 client / authorization-server configuration. Never put an Auth0 client secret in this resource server. The legacy `SUNAH_API_TOKEN` is used only when Auth0 issuer/audience are not configured.
