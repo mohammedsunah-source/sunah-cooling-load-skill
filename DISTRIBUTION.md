@@ -1,47 +1,23 @@
-# SUNAH Cooling Load AI — Distribution
+# SUNAH Cooling Load AI — Skills-only distribution
 
-This is the **skill source repository**, separate from the Android application repository.
+This repository contains one portable skill for ChatGPT and Claude. It intentionally does not include a plugin manifest, MCP server, OAuth configuration, cloud deployment or hosted API.
 
-## Build the two archives
-
-Run from the repository root (`plugin.json`, `requirements.txt` and `packaging/build_packages.py` are already here):
-
+## Build
+From the repository root:
 ```bash
 python packaging/build_packages.py
 ```
+The command creates exactly one archive: `dist/SUNAH-Cooling-Load-AI-Skill.zip`.
+The ZIP contains `SKILL.md` at its root and the supporting `scripts/`, `references/`, `assets/`, `examples/`, `validation/`, `LICENSE`, and `requirements.txt`.
 
-It creates:
+## Install
+Upload the standalone ZIP using the Skills interface available in your ChatGPT or Claude account. Availability and execution features depend on the host product, account and workspace settings.
 
-- `dist/SUNAH-Cooling-Load-AI-Skill.zip`: `SKILL.md` and supporting resources at archive root for direct skill upload.
-- `dist/SUNAH-Cooling-Load-AI-Plugin.zip`: portable plugin with `plugin.json` at archive root and the skill under `skills/sunah-cooling-load-ai/`.
-
-Do not upload the Android application archive or the whole GitHub source ZIP instead of these packages.
-
-## Install the standalone skill
-
-Where skill upload is enabled in ChatGPT, use **Plugins → Skills → Add → Upload from your computer**, select the standalone skill ZIP, review the scan, then install. Availability and upload controls depend on plan, workspace settings, and product surface. A public GitHub repository does not automatically install a skill for other users.
-
-## Submit the public plugin
-
-1. Build `SUNAH-Cooling-Load-AI-Plugin.zip`.
-2. Open the OpenAI plugin publishing experience using an eligible verified developer identity.
-3. Choose **Upload new or existing plugin** and upload the plugin ZIP.
-4. Review automated metadata and skill findings; fix issues in source, increment `version` in `plugin.json`, rebuild, and upload again.
-5. Complete the skills-only review flow and submit.
-6. After approval, publish the approved version from the plugin dashboard.
-
-This is intentionally a **skills-only** package: it does not declare an MCP server or claim to host a cloud calculation service. The skill provides workflow instructions; actual execution of Python scripts depends on the host providing a Python/code-execution environment and required dependencies.
+## Runtime requirements
+The skill is a set of portable instructions and supporting resources. The host must provide file access and Python execution to run the included scripts and create PDFs. Install dependencies with `pip install -r requirements.txt`.
+If Python execution or a required dependency is unavailable, the assistant must disclose that limitation and must not claim a script ran or a PDF was generated.
 
 ## Engineering limitations
-
-- The included extractor is for DXF; this package does not imply DWG support.
-- Main RTS and audit scripts use Python standard-library modules.
-- PDF generation requires ReportLab. Install with `pip install -r requirements.txt`.
-- Heat-map generation may require Matplotlib.
-- Do not claim an extraction, web lookup, script execution, or PDF export succeeded unless the host actually performed it.
-- The BESTEST/ASHRAE 140 comparison is informal and limited; it is not certification or full annual validation.
-- Outputs are engineering decision-support only and require licensed-engineer review before design, procurement, or construction use.
-
-## Versioning
-
-Keep `plugin.json` version aligned with each release. Publish the generated ZIP archives as GitHub Release assets and preserve the limitations above in release notes.
+- DXF extraction is supported; DWG support is not implied.
+- The BESTEST/ASHRAE 140 comparison is informal and limited, not certification or full annual validation.
+- Outputs are engineering decision-support and require qualified engineer review.
