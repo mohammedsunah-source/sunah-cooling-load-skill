@@ -1,17 +1,16 @@
-
-name: Build SUNAH Distribution
+name: Build SUNAH Skill ZIP
 
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
     paths:
       - 'packaging/**'
-      - 'plugin.json'
-      - 'mcp.json'
-      - 'requirements.txt'
       - 'SKILL.md'
+      - 'README.md'
+      - 'DISTRIBUTION.md'
+      - 'LICENSE'
+      - 'requirements.txt'
       - 'scripts/**'
       - 'references/**'
       - 'assets/**'
@@ -22,19 +21,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-
-      - name: Build ZIP packages
+      - name: Build standalone skill ZIP
         run: python packaging/build_packages.py
-
-      - name: Upload distribution files
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: SUNAH-Distribution
-          path: dist/*.zip
+          name: SUNAH-Cooling-Load-AI-Skill
+          path: dist/SUNAH-Cooling-Load-AI-Skill.zip
