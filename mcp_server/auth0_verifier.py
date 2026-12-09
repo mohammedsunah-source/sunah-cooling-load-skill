@@ -41,8 +41,6 @@ class Auth0JWTVerifier(TokenVerifier):
         except InvalidTokenError:
             return None
 
-        # Auth0 may put permissions in either "scope" or "permissions",
-        # depending on the API's RBAC/token settings.
         raw_scope = claims.get("scope", "")
         scopes = raw_scope.split() if isinstance(raw_scope, str) else []
         permissions = claims.get("permissions", [])
@@ -65,8 +63,6 @@ class Auth0JWTVerifier(TokenVerifier):
             scopes=scopes,
             expires_at=int(expires_at),
             resource=self.audience,
-            subject=subject,
-            claims=claims,
         )
 
 
