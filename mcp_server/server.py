@@ -157,5 +157,13 @@ def sunah_run_selftest() -> dict[str, Any]:
 
 if __name__ == "__main__":
     app = mcp.streamable_http_app()
-    app = OAuthBearerMiddleware(\n        app,\n        issuer=os.getenv("AUTH0_ISSUER"),\n        audience=os.getenv("AUTH0_AUDIENCE"),\n        public_url=os.getenv("SUNAH_PUBLIC_URL"),\n        required_scope=os.getenv("SUNAH_REQUIRED_SCOPE", "sunah:calculate"),\n        legacy_token=os.getenv("SUNAH_API_TOKEN"),\n    )
+    app = OAuthBearerMiddleware(
+        app,
+        issuer=os.getenv("AUTH0_ISSUER"),
+        audience=os.getenv("AUTH0_AUDIENCE"),
+        public_url=os.getenv("SUNAH_PUBLIC_URL"),
+        required_scope=os.getenv("SUNAH_REQUIRED_SCOPE", "sunah:calculate"),
+        legacy_token=os.getenv("SUNAH_API_TOKEN"),
+        openai_challenge=os.getenv("OPENAI_APPS_CHALLENGE"),
+    )
     uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "10000")))
