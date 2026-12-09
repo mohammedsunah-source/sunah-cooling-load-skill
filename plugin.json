@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "sunah-cooling-load-ai",
-  "version": "1.0.0",
-  "description": "Engineering cooling-load workflow for DXF-based room extraction, documented ASHRAE RTS calculations, engineering audits, and branded PDF reports.",
+  "version": "1.0.1",
+  "description": "HVAC cooling-load engineering workflow with DXF extraction, ASHRAE RTS calculations, audits, PDF reports, and a connected remote MCP server.",
   "author": {
     "name": "Mohammed Sunah",
     "email": "mohammed.sunah@gmail.com",
@@ -43,7 +43,7 @@
         ]
       },
       "publication": {
-        "release_notes": "SUNAH cooling-load workflow with DXF extraction, documented ASHRAE RTS calculations, engineering audits, references, examples, and PDF report scripts. MCP server connection is configured separately in the developer dashboard."
+        "release_notes": "Version 1.0.1 adds the remote SUNAH MCP connection manifest, OAuth configuration, and a shortened compliant subtitle. Includes the DXF-to-report engineering workflow and supporting scripts."
       }
     }
   }
