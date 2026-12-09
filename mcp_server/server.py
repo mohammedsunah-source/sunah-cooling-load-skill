@@ -11,6 +11,9 @@ from pathlib import Path
 from typing import Any
 
 from mcp.server.fastmcp import FastMCP
+import uvicorn
+
+from auth import BearerTokenMiddleware
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPTS = ROOT / "scripts"
@@ -153,4 +156,6 @@ def sunah_run_selftest() -> dict[str, Any]:
 
 
 if __name__ == "__main__":
-    mcp.run(transport="streamable-http")
+    app = mcp.streamable_http_app()
+    app = BearerTokenMiddleware(app, os.getenv("SUNAH_API_TOKEN"))
+    uvicorn.run(app, host="0.0.0.0", port=int(os.getenv("PORT", "10000")))
