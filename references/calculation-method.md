@@ -12,7 +12,42 @@ Internal gains are mandatory inputs, not optional add-ons. Research the applicab
 - Prevent double counting with lighting, people, ventilation, fan/pump heat, process loads and loads already included in another component. A verified absence may be zero; missing information must never be silently converted to zero.
 - Document each input in `register` with value, unit, tag, source and use; document sources in `references`. If no defensible source/input exists, list the gap in the one missing-inputs message or label the explicit assumption and its effect.
 
-Current input schema supports global `gains.person_sensible_w`, `gains.person_latent_w`, optional `gains.lighting_w_m2`, and per-room `people`, `lighting_w_m2`, `equipment_w_m2`. Current RTS engine treats these gains as constant over the 24-hour design day; it does not yet model hourly schedules, per-equipment inventories, equipment latent fractions, or source-specific diversity. Do not claim those features were simulated. Until implemented and regression-tested, use a justified design-period profile, disclose the limitation, and do not apply arbitrary diversity factors.
+The RTS engine supports backward-compatible constant inputs and hourly source-resolved profiles using `room.internal_gains`:
+
+```json
+{
+  "internal_gains": {
+    "people": {
+      "count": 4,
+      "schedule": [0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,0.5,0,0,0,0,0],
+      "sensible_w_per_person": 72,
+      "latent_w_per_person": 45
+    },
+    "lighting": {
+      "installed_w": 420,
+      "schedule": [0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,0.5,0,0,0,0,0],
+      "radiant_fraction": 0.60
+    },
+    "equipment": [
+      {
+        "name": "Office computers",
+        "input_w": 180,
+        "quantity": 4,
+        "schedule": [0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,0.5,0,0,0,0,0],
+        "heat_to_zone_fraction": 1.0,
+        "sensible_fraction": 1.0,
+        "radiant_fraction": 0.30
+      }
+    ]
+  }
+}
+```
+
+Schedule arrays contain exactly 24 hour-ending values. People `schedule` is an occupancy multiplier (0..1) applied to `count`; alternatively `occupants_by_hour` supplies actual hourly occupant counts. Lighting and equipment schedules are operating multipliers (0..1). Equipment heat released to the zone is `input_w × quantity × schedule × heat_to_zone_fraction`; the sensible share is controlled by `sensible_fraction`, and the balance is latent. Equipment sensible radiant heat is delayed through the room RTS using its `radiant_fraction`; the convective portion is immediate. People sensible, lighting and equipment gains are each processed through their radiant/convective split; people/equipment latent gains are added hourly and instantaneously.
+
+Lighting may use `installed_w` or `power_density_w_m2`. Equipment items may coexist with legacy `equipment_w_m2`; use one representation for the same physical load to avoid double counting. Legacy global/per-room fields remain supported as constant 24-hour profiles. The engine validates schedule length, numeric values, and fractions; malformed schedules fail closed.
+
+Room output includes a peak-hour `internal_gains_peak_w` breakdown for people sensible/latent, lighting, and equipment sensible/latent. Building, floor and apartment coincident hourly totals now include time-varying internal latent gains. The current implementation is a 24-hour steady-periodic RTS design-day model, not an annual simulation; input schedules are not automatically inferred from generic occupancy assumptions.
 
 Method honesty: RTS or Heat Balance may be named only if the full procedure (radiant/convective split, time series/weighting factors, hourly solar and temperature profiles) was executed. Otherwise state the method actually used and its limitation.
 
