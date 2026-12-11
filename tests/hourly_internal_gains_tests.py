@@ -60,6 +60,7 @@ class HourlyInternalGainTests(unittest.TestCase):
     def test_aggregate_residential_sensible_and_latent_profiles_enter_rts(self):
         inp = self.configured()
         room = inp["rooms"][0]
+        room["people"] = 0
         room["internal_gains"] = {
             "aggregate_residential": {
                 "sensible_w": 500, "latent_w": 120,
