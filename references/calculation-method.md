@@ -91,7 +91,34 @@ For ordinary homes, use the ASHRAE Chapter 17 aggregate residential internal-gai
 ### Required report treatment
 The report shall show a "Code/Standard Design Assumptions" table with each default, value, unit, source/edition/table or equation, applicability and tag. The executive summary shall say "FINAL CALCULATION ON DOCUMENTED CODE/STANDARD DESIGN BASIS" when all critical inputs have been extracted or filled with applicable sourced defaults. Do not print an orange preliminary warning merely because these documented assumptions were used. Include a normal-text qualification that assumed values must be checked against approved submittals before as-built verification. Only genuinely unresolved fundamentals (location, usable areas, building use, or unresolvable geometry) can block a final result.
 
-## Primary engine: scripts/rts_engine.py
+### Executable standard-default resolver
+
+Run `python scripts/standards_resolver.py input.json -o resolved_input.json --manifest defaults_manifest.json` before the RTS engine when (and only when) the input explicitly contains `design.standard_defaults`. The resolver is deliberately fail-closed:
+- Requires `building_type: residential_low_rise`, `climate_zone: 1`, `conditioned_envelope: true`, and a documented `glazing_to_gross_wall_percent` to select SBC 602 Table 5.2 Zone 1.
+- Requires explicit construction-role mappings `construction_roles.roof` and `construction_roles.mass_wall` to existing construction IDs. It adds only the equivalent R-value needed to reach the applicable code Umax, preserving drawn layers. It never invents an insulation product or physical thickness.
+- Fills missing vertical-window U and SHGC values using the applicable Table 5.2 window-to-wall-ratio band. Existing extracted/manufacturer values are preserved; any code exceedance must be caught by audit.
+- If room types are explicitly tagged as bedroom/sleeping and living/living_room/family, estimates residential design occupants as bedrooms + 1 and allocates one per bedroom plus one to living/family. It does not infer room type from room names.
+- Optional ventilation resolution requires `ventilation_basis: ASHRAE_62.2_2022_4_1b` and integer `bedroom_count`; it calculates Qtot = 0.15 Afloor + 3.5 (Nbr + 1) L/s and allocates the total by conditioned room area. Confirm the edition is accepted by the AHJ and apply applicable local exhaust/infiltration provisions.
+- Writes every resolved value to `register` with Code-Based/Standard-Based tags and source citation; writes a JSON manifest of applied and unresolved defaults.
+
+Example:
+```json
+"design": {
+  "standard_defaults": {
+    "building_type": "residential_low_rise",
+    "climate_zone": 1,
+    "conditioned_envelope": true,
+    "glazing_to_gross_wall_percent": 20,
+    "construction_roles": {"roof": "roof_construction_id", "mass_wall": "external_wall_construction_id"},
+    "ventilation_basis": "ASHRAE_62.2_2022_4_1b",
+    "bedroom_count": 2
+  }
+}
+```
+
+This first resolver release does NOT automatically resolve residential aggregate people/lighting/appliance gains, infiltration, non-residential spaces, climate zones other than Zone 1, or non-low-rise scope. Those require additional verified source tables and dedicated engine modelling. Do not promote the report to Final while any such load-critical basis remains unresolved. Do not assume ASHRAE 62.2-2022 is adopted in every jurisdiction.
+
+# Primary engine: scripts/rts_engine.py
 ASHRAE RTS (Fundamentals Ch.18) computed from first principles: (1) wall/roof heat gain from the 24 h sol-air profile through the periodic (harmonic) response of the actual layer stack with films; (2) per-room radiant time series from a periodic zone heat balance (adiabatic back surfaces, linearised radiation hr=5.13, hc=3.16, uniform radiant distribution, air at setpoint), sum = 1; (3) radiant/convective split (defaults people 0.70, lighting 0.67, equipment 0.30, conduction 0.63, solar 1.0, overridable via `radiant_fractions`); (4) outdoor air psychrometric at the worst listed condition; (5) aggregation to apartment, floor, building with coincident hours and `floor_multipliers`.
 Declared simplifications: solar uses the same radiant series; floors/partitions/ceilings adiabatic mass; no ground contact; no infiltration; Hottel clear-sky solar unless `design.solar_series` [[beam_normal, diffuse_horizontal] x24] is supplied (then set `design.solar_basis`).
 
