@@ -65,7 +65,7 @@ class StandardsResolverTests(unittest.TestCase):
         cfg["residential_internal_gains"] = {
             "basis": "ASHRAE_FUNDAMENTALS_2025_CH17_AGGREGATE",
             "occupants": 4,
-            "allocation_weights": {"Living": 0.7, "Kitchen": 0.3},
+            "allocation_weights": {"Living": 0.7, "Bedroom": 0.3},
             "schedule": [0.0] * 15 + [1.0] + [0.0] * 8
         }
         for room in x["rooms"]:
@@ -78,9 +78,9 @@ class StandardsResolverTests(unittest.TestCase):
         expected_s = 136 + 2.2 * area + 22 * 4
         expected_l = 20 + 0.22 * area + 12 * 4
         living = next(r for r in resolved["rooms"] if r["name"] == "Living")
-        kitchen = next(r for r in resolved["rooms"] if r["name"] == "Kitchen")
+        bedroom = next(r for r in resolved["rooms"] if r["name"] == "Bedroom")
         self.assertAlmostEqual(living["internal_gains"]["aggregate_residential"]["sensible_w"], expected_s * 0.7)
-        self.assertAlmostEqual(kitchen["internal_gains"]["aggregate_residential"]["latent_w"], expected_l * 0.3)
+        self.assertAlmostEqual(bedroom["internal_gains"]["aggregate_residential"]["latent_w"], expected_l * 0.3)
         self.assertTrue(any("Aggregate residential internal sensible" in r["name"] for r in resolved["register"]))
         self.assertTrue(any(a["name"] == "ASHRAE residential aggregate internal gains" for a in manifest["applied"]))
 
