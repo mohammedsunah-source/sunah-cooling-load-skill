@@ -18,7 +18,7 @@ def fetch(lat, lon, day, timezone="auto", timeout=45):
     datetime.strptime(day, "%Y-%m-%d")
     params = {
         "latitude": lat, "longitude": lon, "start_date": day, "end_date": day,
-        "hourly": ",".join(VARIABLES), "timezone": timezone,
+        "hourly": ",".join(VARIABLES), "timezone": timezone, "models": "era5",
         "temperature_unit": "celsius", "wind_speed_unit": "ms"
     }
     url = API + "?" + urllib.parse.urlencode(params)
@@ -45,12 +45,13 @@ def fetch(lat, lon, day, timezone="auto", timeout=45):
     return {
         "weather_source": {
             "provider": "Open-Meteo Historical Weather API",
-            "dataset": data.get("generationtime_ms") and "ERA5 reanalysis (provider archive endpoint)",
+            "dataset": "ERA5 hourly reanalysis",
             "api_url": url, "timezone": data.get("timezone", timezone),
             "latitude": lat, "longitude": lon, "elevation_m": data.get("elevation"),
             "date": day, "hourly_resolution": "1 hour",
             "retrieved_at_utc": datetime.utcnow().isoformat(timespec="seconds") + "Z",
             "classification": "Weather-Based historical reanalysis; not measured station data and not ASHRAE percentile design weather",
+            "engine_use": "Hourly dry-bulb temperature and beam-normal/diffuse solar irradiance are consumed by RTS. Relative humidity and dew point are retained as source data but do not replace the separately specified outdoor ventilation design condition.",
             "units": {"temperature_2m":"degC","relative_humidity_2m":"%","dew_point_2m":"degC","direct_normal_irradiance":"W/m2","diffuse_radiation":"W/m2","shortwave_radiation":"W/m2"}
         },
         "hourly": {
