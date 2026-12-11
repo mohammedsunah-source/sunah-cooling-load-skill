@@ -217,12 +217,17 @@ def compute(inp, solar_mult=1.0, internal_mult=1.0, vent_mult=1.0, ti_delta=0.0)
     bsum = lambda key: sum(f[key] * f["multiplier"] for f in floors)
     # floor values are at each floor's own peak hour; re-evaluate at building peak hour
     sens_b = lat_b = 0.0; comp_b = {c: 0.0 for c in COMPS}
+    ig_b = dict(people_sensible=0.0, people_latent=0.0, lighting=0.0, equipment_sensible=0.0, equipment_latent=0.0)
     for f in floors:
         it = [x for x in rooms_out if x["floor"] == f["name"]]; m = f["multiplier"]
         sens_b += (sum(x["sens_hourly_w"][pk] + x["vent"]["sensible_w"] for x in it)) * m / 1000
         lat_b += (sum(x["latent_hourly_w"][pk] + x["vent"]["latent_w"] for x in it)) * m / 1000
         for c in COMPS: comp_b[c] += sum(x["load_w"][c][pk] for x in it) * m / 1000
-    building = dict(peak_hour=pk + 1, sensible_kw=sens_b, latent_kw=lat_b, total_kw=sens_b + lat_b, components_kw=comp_b, hourly_total_kw=[round(t, 3) for t in tot],
+        for x in it:
+            ip = x["internal_profiles"]
+            for key, series in (("people_sensible", ip["people_sensible"]), ("people_latent", ip["people_latent"]), ("lighting", ip["lighting"]), ("equipment_sensible", ip["equipment_sensible"]), ("equipment_latent", ip["equipment_latent"])):
+                ig_b[key] += series[pk] * m / 1000
+    building = dict(peak_hour=pk + 1, sensible_kw=sens_b, latent_kw=lat_b, total_kw=sens_b + lat_b, components_kw=comp_b, internal_gains_kw=ig_b, hourly_total_kw=[round(t, 3) for t in tot],
                     sum_of_floor_peaks_kw=bsum("total_kw"), area_m2=bsum("area_m2"), floors=sum(f["multiplier"] for f in floors))
     building["total_tr"] = building["total_kw"] / 3.517; building["total_btuh"] = building["total_kw"] * 3412.14
     building["w_per_m2_sanity_only"] = building["total_kw"] * 1000 / building["area_m2"] if building["area_m2"] else None
