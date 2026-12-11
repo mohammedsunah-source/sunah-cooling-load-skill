@@ -158,8 +158,20 @@ def audit_input(inp):
                 for key in ("heat_to_zone_fraction", "sensible_fraction", "radiant_fraction"):
                     if key in item and (not finite_number(item[key]) or not 0 <= item[key] <= 1):
                         add("ERROR", "IN-EQUIPMENT-FRAC", f"{n}: equipment[{ei}].{key} must be between 0 and 1.")
+                for key in ("input_w", "heat_to_zone_fraction", "sensible_fraction"):
+                    if key not in item:
+                        add("ERROR", "IN-EQUIPMENT-REQUIRED", f"{n}: equipment[{ei}].{key} is required.")
                 if "schedule" in item:
                     audit_profile(item["schedule"], f"{n} equipment[{ei}].schedule")
+                else:
+                    add("WARN", "IN-EQUIPMENT-SCHEDULE", f"{n}: equipment[{ei}] uses a constant 24-hour operating profile; confirm or provide a schedule.")
+        if people > 0 and not ("schedule" in ig.get("people", {}) or "occupants_by_hour" in ig.get("people", {})):
+            add("WARN", "IN-OCC-SCHEDULE", f"{n}: occupancy uses a constant 24-hour profile; confirm or provide an hourly schedule.")
+        lcfg = ig.get("lighting", {}) if isinstance(ig.get("lighting", {}), dict) else {}
+        if (lcfg.get("installed_w", lcfg.get("power_density_w_m2", r.get("lighting_w_m2", inp["gains"].get("lighting_w_m2", 0)))) or 0) > 0 and "schedule" not in lcfg:
+            add("WARN", "IN-LIGHT-SCHEDULE", f"{n}: lighting uses a constant 24-hour profile; confirm or provide an hourly schedule.")
+        if not eq_items and r.get("equipment_w_m2", 0) > 0:
+            add("WARN", "IN-EQUIP-SCHEDULE", f"{n}: legacy equipment density is constant for 24 hours; confirm or replace with equipment items and schedules.")
         cons_fields = ["floor_construction"]
         if not r.get("roof"):
             cons_fields.append("ceiling_construction")
