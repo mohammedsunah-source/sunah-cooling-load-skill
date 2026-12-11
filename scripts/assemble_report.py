@@ -21,11 +21,25 @@ def build(inp, res, audit, plan=None):
         m["weather_date"] = ws.get("date", "")
         m["weather_grid"] = str(ws.get("grid_latitude", "")) + " / " + str(ws.get("grid_longitude", ""))
     rep = dict(meta=m, method_executed=True, charts=[], sections=[])
-    rep["summary"] = [f"Method: {res['method']}",
+    rep["summary"] = [f"Method: {res['method']}"]
+    if res.get("status") == "final":
+        rep["summary"].append("FINAL CALCULATION ON DOCUMENTED CODE/STANDARD DESIGN BASIS. Where project-specific inputs were not shown, applicable cited code/ASHRAE defaults were used and tagged; this is a design-basis result, not a claim of as-built verification.")
+    rep["summary"] += [
         f"Coincident building peak at hour {b['peak_hour']}: sensible {f2(b['sensible_kw'])} kW, latent {f2(b['latent_kw'])} kW, total {f2(b['total_kw'])} kW = {f2(b['total_tr'])} TR ({b['total_btuh']:,.0f} BTU/h) for {b['floors']} floor(s), {b['area_m2']:.0f} m2.",
         f"Sum of floor peaks {f2(b['sum_of_floor_peaks_kw'])} kW; the coincident value is the design basis. {b['w_per_m2_sanity_only']:.0f} W/m2 is shown for sanity only.",
         f"Automated audit: {sum(a['severity']=='ERROR' for a in audit)} errors, {sum(a['severity']=='WARN' for a in audit)} warnings, {sum(a['severity']=='INFO' for a in audit)} notes (appendix)."]
     S = rep["sections"]
+    if res.get("status") == "final":
+        basis = res.get("design_basis") or {}
+        S.append(dict(title="Code/Standard Design Assumptions", paragraphs=[
+            "Project-specific information not present in the drawings was completed using applicable code limits and ASHRAE standard design defaults. These are documented design assumptions and must not be interpreted as verified installed product data.",
+            "Weather basis: " + basis.get("weather_reference", "") + ".",
+            "Envelope basis: " + basis.get("code_reference", "") + ".",
+            "Internal gains / occupancy / ventilation basis: " + basis.get("standard_reference", "") + "."
+        ], table=dict(columns=["Input", "Value", "Unit", "Tag", "Source"], rows=[
+            [v.get("name", ""), str(v.get("value", "")), v.get("unit", ""), v.get("tag", ""), v.get("source", "")]
+            for v in inp.get("register", []) if v.get("tag") in ("Code-Based", "Standard-Based", "Assumed")
+        ])))
     if inp.get("scope"): S.append(dict(title="1. Project and scope", paragraphs=inp["scope"]))
     S.append(dict(title="2. Calculation method", paragraphs=[res["method"],
         f"Radiant fractions: people {fr['people']}, lighting {fr['lighting']}, equipment {fr['equipment']}, conduction {fr['conduction']}, solar {fr['solar']}. Interior film hi {d['film_coeffs']['hi']} W/m2K (hc {d['film_coeffs']['hc']}, hr {d['film_coeffs']['hr']}); exterior ho {d['film_coeffs']['ho']} W/m2K.",
