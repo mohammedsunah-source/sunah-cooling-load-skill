@@ -107,7 +107,12 @@ def main():
     s.append(P(t["summary"], h1)); s += [P("• " + x) for x in d.get("summary", [])]
     res = d.get("results", {}); bld = res.get("building")
     if meta.get("status") == "preliminary":
-        s += [Spacer(1,6), P("PRELIMINARY - OPEN-MODEL ESTIMATE. " + meta.get("preliminary_reason", "Not for equipment selection or code submission."), ParagraphStyle("p", parent=body, fontName=FONTB, textColor=colors.HexColor('#B45309')))]
+        s += [Spacer(1,6), P("PRELIMINARY - CLEAR-SKY MODEL. " + meta.get("preliminary_reason", "Solar irradiance is estimated using the open clear-sky model, not a retrieved hourly weather series. Not for equipment selection or code submission."), ParagraphStyle("p", parent=body, fontName=FONTB, textColor=colors.HexColor('#B45309')))]
+    if meta.get("status") == "weather_based":
+        wsrc = res.get("weather_source") or {}
+        wlabel = wsrc.get("provider", "Open weather source")
+        wdate = wsrc.get("date", "date not recorded")
+        s += [Spacer(1,6), P("WEATHER-BASED HISTORICAL PROFILE. " + wlabel + " / " + wdate + ". This is historical reanalysis weather, not an ASHRAE percentile design condition or measured station record. Verify design-day suitability. Construction and internal-load inputs remain subject to their source tags; this report is not an equipment-selection or code-submission document while critical inputs remain assumed or unverified.", ParagraphStyle("p", parent=body, fontName=FONTB, textColor=colors.HexColor('#B45309')))]
     if meta.get("status") == "partial":
         s += [Spacer(1,6), P(f"{t['withheld']}: {meta.get('withheld_reason','core inputs unresolved')}", ParagraphStyle("w", parent=body, fontName=FONTB, textColor=colors.HexColor('#9B1C1C')))]
     from reportlab.platypus import Image as RLImage, KeepTogether
