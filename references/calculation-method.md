@@ -72,6 +72,26 @@ For a Saudi residential building within SBC 602 scope (three floors or less), co
 
 These are assembly performance limits, not physical layer data. Preserve layers that are actually shown in the drawing. For the RTS conduction model, represent the remaining code-required resistance as an equivalent continuous-insulation layer using a cited conductivity; record its thickness as a modelling equivalent, not a product specification. Never claim the code Umax proves the as-built U-value.
 
+### Executable aggregate residential internal-gain fallback
+
+The standards resolver supports the ASHRAE Fundamentals 2025 Chapter 17 aggregate residential peak equations:
+- Sensible: q_ig,s = 136 + 2.2 A_cf + 22 N_oc W
+- Latent: q_ig,l = 20 + 0.22 A_cf + 12 N_oc W
+
+Enable only with `design.standard_defaults.residential_internal_gains.basis = ASHRAE_FUNDAMENTALS_2025_CH17_AGGREGATE`, an explicit integer `occupants`, explicit room-name `allocation_weights` summing to 1.0, and a 24-hour `schedule` of 0..1 factors. The resolver computes the building aggregate using conditioned floor area, allocates it using the supplied weights, and records both sensible and latent totals as Standard-Based. The hourly schedule and allocation are modelling inputs, not values supplied by the equation; they must be reviewed and cited separately. The default radiant fraction is 0.30 unless overridden and is an explicit modelling assumption.
+
+This aggregate fallback is mutually exclusive with separately modelled people, lighting, and equipment gains to prevent double counting. The engine applies sensible gains through the room RTS (radiant/convective split) and latent gains instantaneously. It does not infer a people/lighting/appliance breakdown from the aggregate equation. The equation is a typical residential peak estimate, not an annual hourly profile or universal international schedule.
+
+Example configuration:
+```json
+"residential_internal_gains": {
+  "basis": "ASHRAE_FUNDAMENTALS_2025_CH17_AGGREGATE",
+  "occupants": 4,
+  "allocation_weights": {"Living": 0.7, "Kitchen": 0.3},
+  "schedule": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0]
+}
+```
+
 ### Residential internal gains
 Use ASHRAE Handbook—Fundamentals 2025, Chapter 17, for typical residential load defaults. If occupant count is not available, estimate Noc = Nbr + 1 (number of bedrooms plus one). Chapter 17 gives aggregate peak residential internal sensible and latent cooling-load estimates (SI):
 
