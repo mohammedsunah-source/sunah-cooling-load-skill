@@ -29,6 +29,7 @@ class StandardsResolverTests(unittest.TestCase):
         x["rooms"][1]["room_type"] = "bedroom"
         x["rooms"][2]["room_type"] = "bedroom"
         for room in x["rooms"]:
+            room.pop("people", None)
             for w in room.get("windows", []):
                 w.pop("u", None); w.pop("shgc", None)
         return x
