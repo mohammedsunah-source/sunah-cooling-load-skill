@@ -112,7 +112,7 @@ def main():
         wsrc = res.get("weather_source") or {}
         wlabel = wsrc.get("provider", "Open weather source")
         wdate = wsrc.get("date", "date not recorded")
-        s += [Spacer(1,6), P("WEATHER-BASED HISTORICAL PROFILE. " + wlabel + " / " + wdate + ". This is historical reanalysis weather, not an ASHRAE percentile design condition or measured station record. Verify design-day suitability. Construction and internal-load inputs remain subject to their source tags; this report is not an equipment-selection or code-submission document while critical inputs remain assumed or unverified.", ParagraphStyle("p", parent=body, fontName=FONTB, textColor=colors.HexColor('#B45309')))]
+        s += [Spacer(1,6), P("WEATHER-BASED HISTORICAL EXTREME-DAY STRESS TEST. " + wlabel + " / " + wdate + ". ERA5 is gridded historical reanalysis, not measured station data or an ASHRAE/NOAA percentile design condition. This extreme-day stress test is not a code design condition. Construction and internal-load inputs remain subject to their source tags; not for equipment selection or code submission while critical inputs remain assumed or unverified.", ParagraphStyle("p", parent=body, fontName=FONTB, textColor=colors.HexColor('#B45309')))]
     if meta.get("status") == "partial":
         s += [Spacer(1,6), P(f"{t['withheld']}: {meta.get('withheld_reason','core inputs unresolved')}", ParagraphStyle("w", parent=body, fontName=FONTB, textColor=colors.HexColor('#9B1C1C')))]
     from reportlab.platypus import Image as RLImage, KeepTogether
