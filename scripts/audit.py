@@ -172,7 +172,7 @@ def audit_input(inp):
         light_basis = lcfg.get("installed_w", lcfg.get("power_density_w_m2", r.get("lighting_w_m2", inp["gains"].get("lighting_w_m2", 0))))
         if finite_number(light_basis) and light_basis > 0 and "schedule" not in lcfg:
             add("WARN", "IN-LIGHT-SCHEDULE", f"{n}: lighting uses a constant 24-hour profile; confirm or provide an hourly schedule.")
-        if not eq_items and r.get("equipment_w_m2", 0) > 0:
+        if not eq_items and finite_number(r.get("equipment_w_m2", 0)) and r.get("equipment_w_m2", 0) > 0:
             add("WARN", "IN-EQUIP-SCHEDULE", f"{n}: legacy equipment density is constant for 24 hours; confirm or replace with equipment items and schedules.")
         cons_fields = ["floor_construction"]
         if not r.get("roof"):
