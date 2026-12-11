@@ -6,7 +6,7 @@ A portable, skills-only HVAC cooling-load assistant for **ChatGPT and Claude**. 
 - Extracts room geometry, areas, openings and text from DXF drawings.
 - Identifies the governing code and authority having jurisdiction for the project location.
 - Researches code, climate, envelope, ventilation and internal-load inputs, recording sources and assumptions.
-- Calculates room, zone, floor and building cooling loads using the documented ASHRAE Radiant Time Series workflow.
+- Calculates room, zone, floor and building cooling loads using the documented ASHRAE Radiant Time Series workflow, including hourly occupancy, lighting and equipment profiles with sensible/latent source breakdowns.
 - Audits inputs and results, flags missing or inconsistent data, and prepares an English PDF report when the host can execute the included scripts and dependencies.
 
 ## Skill contents
