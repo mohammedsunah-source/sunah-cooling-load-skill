@@ -47,6 +47,8 @@ def build(inp, res, audit, plan=None):
         q = x.get("internal_gains_peak_w", {})
         ig_rows.append([x["name"], str(x["peak_hour"]), f2(q.get("people_sensible", 0)), f2(q.get("people_latent", 0)), f2(q.get("lighting", 0)), f2(q.get("equipment_sensible", 0)), f2(q.get("equipment_latent", 0))])
     S.append(dict(title="6A. Internal heat gains by source (room peak)", paragraphs=["Values are source heat gains in W at each room's own peak hour, before the RTS radiant time delay is applied. They are not interchangeable with the component cooling-load values in the room results table."], table=dict(columns=["Room", "Peak h", "People sens W", "People latent W", "Lighting W", "Equipment sens W", "Equipment latent W"], rows=ig_rows)))
+    basis_rows = [[x["name"], str(x.get("internal_schedule_basis", {}).get("people", "-")), str(x.get("internal_schedule_basis", {}).get("lighting", "-")), "; ".join(x.get("internal_schedule_basis", {}).get("equipment", [])) or "-"] for x in res["rooms"]]
+    S.append(dict(title="6B. Internal load schedule basis", paragraphs=["constant_full_day_assumption means the input was held at full value for all 24 hours; it is not an ASHRAE occupancy profile or measured operating schedule."], table=dict(columns=["Room", "People profile", "Lighting profile", "Equipment profile"], rows=basis_rows)))
     rows = [[a["floor"], a["name"], f"{a['area_m2']:.1f}", f2(a["sensible_kw"]), f2(a["latent_kw"]), f2(a["total_kw"]), f"{a['total_kw']/3.517:.2f}", str(a["peak_hour"]), f2(a["sum_of_member_peaks_kw"])] for a in res["apartments"]]
     S.append(dict(title="7. Apartment / zone results (coincident)", paragraphs=[], table=dict(columns=["Floor", "Apartment", "Area m2", "Sens kW", "Lat kW", "Total kW", "TR", "Peak h", "Sum of room peaks kW"], rows=rows)))
     rows = [[f["name"], str(f["multiplier"]), f"{f['area_m2']:.1f}", f2(f["sensible_kw"]), f2(f["latent_kw"]), f2(f["total_kw"]), f"{f['total_kw']/3.517:.2f}", str(f["peak_hour"]), f2(f["vent_kw"])] for f in res["floors"]]
@@ -69,6 +71,7 @@ def build(inp, res, audit, plan=None):
     rep["results"] = dict(rooms=[dict(name=f"{x['apartment']} / {x['name']}", area_m2=x["area_m2"], sensible_kw=x["sensible_kw"], latent_kw=x["latent_kw"], total_kw=x["total_kw"]) for x in res["rooms"]],
                           building=dict(sensible_kw=b["sensible_kw"], latent_kw=b["latent_kw"], total_kw=b["total_kw"]))
     rep["charts"] = [dict(type="hourly", title="Building cooling load over the design day (kW)", series={"Building": b["hourly_total_kw"]}),
+                     dict(type="hourly", title="Internal heat gain profiles at the building (kW)", series=b.get("internal_gains_hourly_kw", {})),
                      dict(type="bar", title="Load components at the peak hour (kW)", labels=list(COMPN.values()), values=[round(comp[c], 2) for c in COMPN])]
     if plan: rep["figures"] = [dict(path=plan, title="Cooling load distribution on the floor plan", caption=CAPTION)]
     rep["assumptions"] = inp.get("assumptions", []); rep["limitations"] = inp.get("limitations", []) + ["Engine validation status: checked informally against ASHRAE 140 Case 600/900 reference ranges on design days only (see validation/README.md); not a certified benchmark and not compared with HAP. For questions contact mohammed.sunah@gmail.com."]; rep["references"] = inp.get("references", [])
