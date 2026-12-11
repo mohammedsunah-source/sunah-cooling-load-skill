@@ -148,15 +148,18 @@ def compute(inp, solar_mult=1.0, internal_mult=1.0, vent_mult=1.0, ti_delta=0.0)
         if source.get("date"):
             solar_doy = datetime.strptime(source["date"], "%Y-%m-%d").timetuple().tm_yday
         for key, actual in (("latitude", loc["lat"]), ("longitude", loc["lon"])):
-            if key in source and abs(float(source[key]) - float(actual)) > 0.02:
-                raise ValueError(f"Weather profile {key} does not match project location")
+            requested_key = "requested_" + key
+            source_value = source.get(requested_key, source.get(key))
+            # ERA5 is a 0.25-degree grid: returned cell centre may differ from project point.
+            if source_value is not None and abs(float(source_value) - float(actual)) > 0.08:
+                raise ValueError(f"Weather profile {key} does not match project location (requested point tolerance 0.08 degree)")
         tseries = hourly.get("dry_bulb_c")
-        if not isinstance(tseries, list) or len(tseries) != 24 or any(not isinstance(x,(int,float)) for x in tseries):
+        if not isinstance(tseries, list) or len(tseries) != 24 or any(not isinstance(x,(int,float)) or not math.isfinite(x) for x in tseries):
             raise ValueError("design.weather_profile.hourly.dry_bulb_c must contain 24 numeric values")
         if "beam_normal_w_m2" not in hourly or "diffuse_horizontal_w_m2" not in hourly:
             raise ValueError("Weather profile must include beam_normal_w_m2 and diffuse_horizontal_w_m2")
         bseries, dseries = hourly["beam_normal_w_m2"], hourly["diffuse_horizontal_w_m2"]
-        if len(bseries) != 24 or len(dseries) != 24 or any(not isinstance(x,(int,float)) or x < 0 for x in bseries+dseries):
+        if len(bseries) != 24 or len(dseries) != 24 or any(not isinstance(x,(int,float)) or not math.isfinite(x) or x < 0 for x in bseries+dseries):
             raise ValueError("Weather solar series must contain 24 non-negative numeric values")
     for h in range(1, 25):
         to.append(float(weather["hourly"]["dry_bulb_c"][h-1]) if weather else dc["db"] - dc["range"] * RANGE_FRAC[h - 1])
