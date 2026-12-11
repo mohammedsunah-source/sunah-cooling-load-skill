@@ -36,10 +36,10 @@ Never state a result you cannot defend. Validation honesty: the engine is intern
 9. **Issue the PDF** - section 4 (pass `--plan plan_heatmap.png` to `assemble_report.py`).
 
 Report status (set `meta.status`):
-- `final` - all core inputs are Extracted / Code-Based / Standard-Based / Weather-Based / User-Provided.
-- `weather_based` - a complete 24-hour historical weather profile was fetched with `scripts/weather_fetch.py` and supplied as `design.weather_profile`. The RTS engine consumes the ERA5 dry-bulb and solar series. Label the report WEATHER-BASED HISTORICAL PROFILE, cite the source/date/coordinates, and state that reanalysis is not measured station data or an ASHRAE/NOAA percentile design condition. Do not promote this status to `final` or recommend equipment selection until design-weather suitability and all core construction, glazing, occupancy, lighting, equipment, ventilation and infiltration inputs are verified.
-- `preliminary` - core inputs exist but no complete hourly weather profile was obtained after the research ladder in step 4 was exhausted. Run `scripts/rts_engine.py` using the declared open Hottel clear-sky model; label it PRELIMINARY, show sensitivity, state assumptions, and never recommend equipment selection.
-- `partial` - core inputs unresolved (location, areas, envelope or occupancy basis): withhold the final load/TR and say why (section 3).
+- `final` - use when every load-critical input is either Extracted/User-Provided or filled by an applicable, cited Code-Based/Standard-Based design default. Missing wall/roof build-ups, glazing product data, occupant count, lighting density, and ordinary residential plug/appliance gains are NOT blockers: select the applicable SBC 602/601 envelope criteria and ASHRAE Fundamentals/standard defaults, record each assumption, and calculate the load. The report must state "FINAL CALCULATION ON DOCUMENTED CODE/STANDARD DESIGN BASIS" and include an assumptions register; do not show the orange preliminary warning merely because a drawing omitted these items. "Final" means final under the stated documented design basis, not a claim that assumed properties are verified as-built.
+- `weather_based` - reserved for a historical weather stress test or a profile not calibrated to the applicable location-specific design condition. Label it as a stress test in the body, but do not use this status when an approved design-weather basis (e.g. NOAA/ASHRAE design DB and coincident WB with an appropriate hourly solar profile) is available.
+- `preliminary` - use only when the required design-weather basis or a truly load-critical input cannot be established from drawings, code, ASHRAE or open sources. State the precise unresolved item; do not use this status for ordinary missing construction or internal-load data that have defensible standard defaults.
+- `partial` - reserve for genuinely indeterminable fundamentals such as unknown project location, no usable floor/room areas, or unknown building use with no defensible classification. Do not withhold a load because ordinary secondary properties are absent.
 
 ## 1A. Mandatory internal heat gains (ASHRAE — never omit)
 
@@ -74,6 +74,31 @@ Every room/zone calculation MUST explicitly evaluate and report all three intern
 - The engine applies radiant/convective splitting and the room RTS to sensible people, lighting, and equipment gains; equipment latent and people latent profiles enter hourly latent load directly. Room outputs show the source breakdown at the room peak hour, and zone/floor/building aggregation uses coincident hourly internal latent loads. This remains a 24-hour steady-periodic design-day RTS calculation, not annual simulation or automatic schedule inference.
 - Never issue a report that implies people, lighting or equipment were included if their input basis is absent. The audit/report must identify missing or assumed internal loads visibly.
 
+
+## 1B. Mandatory standard-based defaults — calculate, do not stall
+
+When the drawing omits ordinary thermal or internal-load properties, the engine MUST select and document a defensible default rather than ask the user to supply it or omit the load. The default is a design assumption, not a claim about the as-built product. Apply the locally adopted code first, then the current/relevant ASHRAE method. Record exact source, edition, clause/table/page or official URL, value, unit, applicability and reason in both `register` and `references`.
+
+### Low-rise Saudi residential example (Riyadh / SBC climate Zone 1)
+- Use SBC 602 (2024) for residential buildings within its scope (three floors or less); use SBC 601 for non-residential buildings. Confirm actual climate zone and conditioned/unconditioned envelope category before selecting a table.
+- For a residential conditioned Zone 1 envelope where product/build-up data are absent, use the applicable SBC 602 Table 5.2 maximum assembly U-values / minimum continuous insulation as the code design scenario: roof Umax 0.272 W/m²·K (R-3.54 m²·K/W C.I.); above-grade mass wall Umax 0.403 W/m²·K (R-2.36 m²·K/W C.I.); vertical glazing Umax 2.668 W/m²·K and SHGCmax 0.25 where glazing is 0–25% of gross wall area. If glazing ratio is higher, apply the stricter relevant Table 5.2 row (e.g. Umax 2.38 for >25–50%, 1.87 for >50–100%; SHGC 0.25). Use the exact table row for the actual assembly and verify the currently adopted edition. These are code compliance limits/design targets, not measured properties of the installed assemblies.
+- Do not fabricate layer compositions from Umax. For the RTS layer model, construct a clearly labelled equivalent thermal-resistance layer stack that reproduces the selected assembly U-value, preserving known layers from the drawing (e.g. brick and concrete). Label added resistance as "equivalent continuous insulation, thickness derived from selected conductivity" and cite the assumed conductivity source. Do not call it the actual insulation material/thickness.
+- If window manufacturer data are absent, use the applicable SBC 602 U/SHGC limits and record a generic glazing construction assumption. Use no unverified shading benefit; model documented chajjas/overhangs only when geometry and solar geometry support it.
+
+### Residential people and internal loads
+- Use ASHRAE Handbook—Fundamentals 2025, Chapter 17 (Residential Cooling and Heating Load Calculations) for typical residential default conditions and aggregate internal gains. Typical indoor cooling condition is 24°C DB and 50–65% RH; select and record one setpoint (normally 24°C / 50% RH unless project criteria say otherwise). Use local design weather from ASHRAE/NOAA or the adopted code; do not substitute the historical hottest ERA5 day for the design percentile condition.
+- Where occupant count is unknown, Chapter 17 states to estimate Noc = number of bedrooms + 1. Use the Chapter 17 aggregate residential internal-gain equations (SI): q_ig,s = 136 + 2.2 A_cf + 22 N_oc W; q_ig,l = 20 + 0.22 A_cf + 12 N_oc W. These are representative typical U.S. home gains derived from Building America (2004) profiles at 4 pm, not universal appliance schedules. Use them as a documented residential default only when occupancy/lighting/appliance schedules are absent; allocate the building aggregate to kitchen/living as directed by the chapter, and do not invent a false people-vs-lighting-vs-equipment split. If the engine requires source-separated inputs, use a clearly named aggregate residential gain source/category and preserve sensible/latent totals; never mislabel the aggregate as measured people or equipment watts.
+- If a project-specific room-by-room occupancy schedule or unusual equipment is shown, use it instead. Kitchens, laundry, cooking, server, medical, workshop and other unusual process/appliance loads require specific treatment; do not assume they are covered by the typical-home aggregate.
+- Ventilation: for low-rise dwelling units, use the locally adopted residential ventilation code. If ASHRAE 62.2 is the accepted basis, use the applicable edition and its dwelling-unit whole-building ventilation equation (e.g. 62.2-2022 Eq. 4-1b: Qtot = 0.15 Afloor + 3.5 (Nbr + 1) L/s), with local exhaust and infiltration-credit rules applied only when justified. Never convert ACH50 directly to natural ACH without a recognized infiltration method.
+- Lighting and equipment: prefer the residential aggregate gain method above when schedules are absent. If using a space-by-space approach, use actual category-specific LPD and equipment data from the adopted code/ASHRAE tables or a cited equipment source; use code LPD as a documented design allowance, not proof of installed wattage. No generic unreferenced W/m² plug-load allowance.
+
+### Default decision order and report wording
+1. Extract actual data from plans/schedules/specifications.
+2. Look up applicable code limit or standard design default.
+3. Select the conservative, scope-appropriate value and document why it applies.
+4. If no directly applicable value exists, use a named engineering assumption with a cited method and sensitivity range; do not fabricate a source.
+5. Report the final load and all assumptions. Do not issue an orange warning for a correctly sourced design default. State in normal report text that "Final calculation is based on documented code/standard defaults where project-specific data were not shown; verify against approved submittals before as-built commissioning." This is a qualification, not a withheld result.
+
 ## 2. The single missing-inputs message
 
 Goal: one message, one pass, zero redundancy.
@@ -101,7 +126,7 @@ Typical items that are legitimately missing (check each before asking): project 
 - Never use a W/m² rule of thumb as a final load. Never derive CFM from total load with a fixed factor; use sensible load, supply/room ΔT and air properties.
 - Do not sum room peaks as the building peak; report coincident peak only if calculated.
 - Do not claim shading was analysed unless it was; record exclusions as assumptions.
-- Do not show a final load/TR if core inputs (location/climate, areas, envelope properties, occupancy basis) are unresolved.
+- Do not withhold a final load/TR solely because ordinary envelope or internal-load data are absent: apply the mandatory standard-based default policy in section 1B. Withhold only if location/climate, usable geometry/areas, or building-use classification cannot be established even after code/standard research.
 - Every value gets one tag: **Extracted, Code-Based, Standard-Based, Weather-Based, Assumed, User-Provided, Unverified**, with source, unit and use.
 
 ## 4. Final PDF report

@@ -269,8 +269,16 @@ def compute(inp, solar_mult=1.0, internal_mult=1.0, vent_mult=1.0, ti_delta=0.0)
     building["total_tr"] = building["total_kw"] / 3.517; building["total_btuh"] = building["total_kw"] * 3412.14
     building["w_per_m2_sanity_only"] = building["total_kw"] * 1000 / building["area_m2"] if building["area_m2"] else None
     solar_basis = dc.get("solar_basis", "open_model" if "solar_series" not in dc and not weather else ("open_meteo_era5" if weather else "supplied_series"))
+    basis = dc.get("design_basis", {})
+    basis_complete = all(isinstance(basis.get(k), str) and basis.get(k).strip() for k in ("weather_reference", "code_reference", "standard_reference"))
+    if basis_complete:
+        status = "final"
+    elif weather:
+        status = "weather_based"
+    else:
+        status = "preliminary" if solar_basis == "open_model" else "design-level"
     return dict(method="ASHRAE Radiant Time Series procedure computed from layer properties (periodic response factors + zone heat-balance radiant series). Hourly design day.",
-                status="weather_based" if weather else ("preliminary" if solar_basis == "open_model" else "design-level"), solar_basis=solar_basis,
+                status=status, design_basis=basis if basis_complete else None, solar_basis=solar_basis,
                 weather_source=(weather.get("weather_source") if weather else None),
                 outdoor_dry_bulb_hourly_c=to,
                 defaults_used=dict(radiant_fractions=fr, film_coeffs=dict(hi=HI, hc=HC, hr=HR, ho=HO)),
