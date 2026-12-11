@@ -9,6 +9,7 @@ Simplifications to declare in reports: Hottel clear-sky solar (unless measured d
 (no separate solar RTS), partitions/floor/ceiling modelled as adiabatic mass, no ground contact, no infiltration unless supplied.
 Usage: rts_engine.py input.json -o result.json [--sensitivity]   (schema: references/calculation-method.md)"""
 import json, math, cmath, argparse, os, sys
+from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cooling_calc import solar_geometry, hottel, surface_irr, RANGE_FRAC
 import psychro as ps
@@ -136,14 +137,36 @@ def compute(inp, solar_mult=1.0, internal_mult=1.0, vent_mult=1.0, ti_delta=0.0)
     loc, dc, ind, C = inp["location"], inp["design"], inp["indoor"], inp["constructions"]
     fr = {**DEFAULT_FR, **inp.get("radiant_fractions", {})}; g = inp["gains"]
     p = ps.p_atm(loc.get("elev_m", 0)); ti = ind["db"] + ti_delta; wi = ps.w_from_rh(ti, ind["rh"], p)
-    # outdoor + solar series (hour ending h -> mid-hour solar)
+    # Outdoor dry-bulb and solar series. A weather_profile is supplied by
+    # scripts/weather_fetch.py and contains local hour-ending records.
     to, sol = [], []
+    weather = dc.get("weather_profile")
+    solar_doy = dc["doy"]
+    if weather:
+        hourly = weather.get("hourly", {})
+        source = weather.get("weather_source", {})
+        if source.get("date"):
+            solar_doy = datetime.strptime(source["date"], "%Y-%m-%d").timetuple().tm_yday
+        for key, actual in (("latitude", loc["lat"]), ("longitude", loc["lon"])):
+            if key in source and abs(float(source[key]) - float(actual)) > 0.02:
+                raise ValueError(f"Weather profile {key} does not match project location")
+        tseries = hourly.get("dry_bulb_c")
+        if not isinstance(tseries, list) or len(tseries) != 24 or any(not isinstance(x,(int,float)) for x in tseries):
+            raise ValueError("design.weather_profile.hourly.dry_bulb_c must contain 24 numeric values")
+        if "beam_normal_w_m2" not in hourly or "diffuse_horizontal_w_m2" not in hourly:
+            raise ValueError("Weather profile must include beam_normal_w_m2 and diffuse_horizontal_w_m2")
+        bseries, dseries = hourly["beam_normal_w_m2"], hourly["diffuse_horizontal_w_m2"]
+        if len(bseries) != 24 or len(dseries) != 24 or any(not isinstance(x,(int,float)) or x < 0 for x in bseries+dseries):
+            raise ValueError("Weather solar series must contain 24 non-negative numeric values")
     for h in range(1, 25):
-        to.append(dc["db"] - dc["range"] * RANGE_FRAC[h - 1])
-        cz, alt, azs = solar_geometry(loc["lat"], loc["lon"], loc["tz"], dc["doy"], h - 0.5)
-        bn, dh = hottel(cz, dc["doy"], loc.get("elev_m", 0), tuple(dc.get("hottel_r", (0.95, 0.98, 1.02)))) if "solar_series" not in dc else (0, 0)
+        to.append(float(weather["hourly"]["dry_bulb_c"][h-1]) if weather else dc["db"] - dc["range"] * RANGE_FRAC[h - 1])
+        cz, alt, azs = solar_geometry(loc["lat"], loc["lon"], loc["tz"], solar_doy, h - 0.5)
+        if weather:
+            bn, dh = float(weather["hourly"]["beam_normal_w_m2"][h-1]), float(weather["hourly"]["diffuse_horizontal_w_m2"][h-1])
+        else:
+            bn, dh = hottel(cz, dc["doy"], loc.get("elev_m", 0), tuple(dc.get("hottel_r", (0.95, 0.98, 1.02)))) if "solar_series" not in dc else (0, 0)
         sol.append((cz, azs, bn, dh))
-    if "solar_series" in dc:                          # measured/design hourly beam-normal & diffuse-horizontal supplied
+    if "solar_series" in dc:
         for i, (bn, dh) in enumerate(dc["solar_series"]): sol[i] = (sol[i][0], sol[i][1], bn, dh)
     ven = inp["ventilation"]; rooms_out = []; Hcache = {}
     for r in inp["rooms"]:
@@ -242,9 +265,11 @@ def compute(inp, solar_mult=1.0, internal_mult=1.0, vent_mult=1.0, ti_delta=0.0)
                     sum_of_floor_peaks_kw=bsum("total_kw"), area_m2=bsum("area_m2"), floors=sum(f["multiplier"] for f in floors))
     building["total_tr"] = building["total_kw"] / 3.517; building["total_btuh"] = building["total_kw"] * 3412.14
     building["w_per_m2_sanity_only"] = building["total_kw"] * 1000 / building["area_m2"] if building["area_m2"] else None
-    solar_basis = dc.get("solar_basis", "open_model" if "solar_series" not in dc else "supplied_series")
+    solar_basis = dc.get("solar_basis", "open_model" if "solar_series" not in dc and not weather else ("open_meteo_era5" if weather else "supplied_series"))
     return dict(method="ASHRAE Radiant Time Series procedure computed from layer properties (periodic response factors + zone heat-balance radiant series). Hourly design day.",
-                status="preliminary" if solar_basis == "open_model" else "design-level", solar_basis=solar_basis,
+                status="weather_based" if weather else ("preliminary" if solar_basis == "open_model" else "design-level"), solar_basis=solar_basis,
+                weather_source=(weather.get("weather_source") if weather else None),
+                outdoor_dry_bulb_hourly_c=to,
                 defaults_used=dict(radiant_fractions=fr, film_coeffs=dict(hi=HI, hc=HC, hr=HR, ho=HO)),
                 indoor=dict(db=ti, rh=ind["rh"], w_kg_kg=wi, pressure_kpa=p), rooms=rooms, apartments=apartments, floors=floors, building=building,
                 u_values={n: round(u_value(c["layers"]), 3) for n, c in C.items()})
