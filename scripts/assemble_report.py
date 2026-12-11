@@ -34,9 +34,12 @@ def build(inp, res, audit, plan=None):
     ind = res["indoor"]
     S.append(dict(title="3. Design conditions", paragraphs=[], table=dict(columns=["Item", "Value"], rows=[
         ["Location", inp["location"].get("name", "")], ["Latitude / longitude / elevation", f"{inp['location']['lat']} / {inp['location']['lon']} / {inp['location'].get('elev_m',0)} m"],
-        ["Outdoor design DB / daily range / day of year", f"{inp['design']['db']} C / {inp['design']['range']} K / {inp['design']['doy']}"],
+        ["Outdoor weather basis", (f"ERA5 historical extreme day {inp['design']['weather_profile']['weather_source']['date']}; max {max(inp['design']['weather_profile']['hourly']['dry_bulb_c']):.1f} C; grid {inp['design']['weather_profile']['weather_source'].get('grid_latitude')} / {inp['design']['weather_profile']['weather_source'].get('grid_longitude')}" if inp['design'].get('weather_profile') else f"{inp['design']['db']} C / daily range {inp['design']['range']} K / DOY {inp['design']['doy']}")],
         ["Indoor DB / RH / humidity ratio", f"{ind['db']} C / {ind['rh']} % / {ind['w_kg_kg']*1000:.2f} g/kg"], ["Pressure", f"{ind['pressure_kpa']:.2f} kPa"]] +
         [[f"Ventilation condition: {c['name']}", f"DB {c['db']} C, " + (f"WB {c['wb']} C" if 'wb' in c else f"W {c['w_kg_kg']*1000:.1f} g/kg")] for c in inp["ventilation"]["conditions"]])))
+    if inp["design"].get("weather_profile"):
+        ws = inp["design"]["weather_profile"].get("weather_source", {})
+        S[-1]["paragraphs"].append("Weather source: " + ws.get("provider", "") + "; dataset: " + ws.get("dataset", "") + "; date: " + ws.get("date", "") + "; timezone: " + ws.get("timezone", "") + ". ERA5 is gridded reanalysis, not station observation or percentile design weather; this is an extreme-day stress test, not the code design condition.")
     rows = []
     for n, c in inp["constructions"].items():
         rows.append([n, f"{res['u_values'][n]:.3f}", f"{c.get('absorptance','-')}", "; ".join(f"{L['d']*1000:.0f} mm k={L['k']}" if 'd' in L else f"R={L['r']}" for L in c["layers"])])
