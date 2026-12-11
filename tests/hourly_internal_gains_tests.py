@@ -57,6 +57,37 @@ class HourlyInternalGainTests(unittest.TestCase):
         self.assertAlmostEqual(result["building"]["sensible_kw"] + result["building"]["latent_kw"],
                                result["building"]["total_kw"], places=6)
 
+    def test_aggregate_residential_sensible_and_latent_profiles_enter_rts(self):
+        inp = self.configured()
+        room = inp["rooms"][0]
+        room["people"] = 0
+        room["internal_gains"] = {
+            "aggregate_residential": {
+                "sensible_w": 500, "latent_w": 120,
+                "schedule": [0.0] * 15 + [1.0] + [0.0] * 8,
+                "radiant_fraction": 0.30
+            }
+        }
+        fr = {"people": 0.7, "lighting": 0.67, "equipment": 0.3}
+        profiles = internal_gain_profiles(room, inp["gains"], fr)
+        self.assertEqual(profiles["aggregate_sensible"][15], 500)
+        self.assertEqual(profiles["aggregate_latent"][15], 120)
+        self.assertEqual(profiles["internal_latent"][15], 120)
+        self.assertEqual(profiles["aggregate_sensible"][14], 0)
+        result = compute(inp)
+        out = next(x for x in result["rooms"] if x["name"] == "Living")
+        self.assertEqual(out["internal_gains_hourly_w"]["aggregate_residential_sensible"][15], 500)
+        self.assertEqual(out["internal_gains_hourly_w"]["aggregate_residential_latent"][15], 120)
+
+    def test_aggregate_profile_requires_24_hour_schedule(self):
+        inp = self.configured()
+        inp["rooms"][0]["internal_gains"] = {"aggregate_residential": {
+            "sensible_w": 300, "latent_w": 80, "schedule": [1, 0],
+            "radiant_fraction": 0.3
+        }}
+        with self.assertRaisesRegex(ValueError, "exactly 24"):
+            compute(inp)
+
     def test_bad_schedule_length_is_rejected(self):
         inp = self.configured()
         inp["rooms"][0]["internal_gains"]["lighting"]["schedule"] = [1, 0]

@@ -20,6 +20,8 @@ jobs:
         run: python scripts/selftest.py
       - name: Run hourly internal gains tests
         run: python tests/hourly_internal_gains_tests.py
+      - name: Run SBC and ASHRAE default resolver tests
+        run: python tests/standards_resolver_tests.py
       - name: Run weather acquisition tests
         run: python tests/weather_fetch_tests.py
       - name: Run strict design-basis status tests
