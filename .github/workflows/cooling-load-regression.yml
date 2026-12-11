@@ -20,3 +20,5 @@ jobs:
         run: python scripts/selftest.py
       - name: Run adversarial audit regression tests
         run: python tests/adversarial_audit_tests.py
+      - name: Run 100 adversarial input scenarios
+        run: python tests/adversarial_100_scenarios.py
