@@ -270,15 +270,26 @@ def compute(inp, solar_mult=1.0, internal_mult=1.0, vent_mult=1.0, ti_delta=0.0)
     building["w_per_m2_sanity_only"] = building["total_kw"] * 1000 / building["area_m2"] if building["area_m2"] else None
     solar_basis = dc.get("solar_basis", "open_model" if "solar_series" not in dc and not weather else ("open_meteo_era5" if weather else "supplied_series"))
     basis = dc.get("design_basis", {})
-    basis_complete = all(isinstance(basis.get(k), str) and basis.get(k).strip() for k in ("weather_reference", "code_reference", "standard_reference"))
-    if basis_complete:
-        status = "final"
-    elif weather:
+    if not isinstance(basis, dict): basis = {}
+    refs_complete = all(isinstance(basis.get(k), str) and basis.get(k).strip() for k in ("weather_reference", "code_reference", "standard_reference"))
+    weather_source = weather.get("weather_source", {}) if isinstance(weather, dict) else {}
+    weather_class = str(weather_source.get("classification", "")).lower()
+    historical_reanalysis = bool(weather) and (
+        "reanalysis" in weather_class or "historical" in weather_class or
+        "era5" in str(weather_source.get("dataset", "")).lower()
+    )
+    design_weather = basis.get("weather_classification") == "design_percentile"
+    solar_reference = isinstance(basis.get("solar_reference"), str) and bool(basis.get("solar_reference").strip())
+    solar_design = solar_basis != "open_model" or (basis.get("solar_classification") == "standard_clear_sky" and solar_reference)
+    basis_complete = refs_complete and design_weather and solar_design
+    if historical_reanalysis:
         status = "weather_based"
+    elif basis_complete:
+        status = "final"
     else:
-        status = "preliminary" if solar_basis == "open_model" else "design-level"
+        status = "preliminary" if solar_basis == "open_model" or not design_weather else "design-level"
     return dict(method="ASHRAE Radiant Time Series procedure computed from layer properties (periodic response factors + zone heat-balance radiant series). Hourly design day.",
-                status=status, design_basis=basis if basis_complete else None, solar_basis=solar_basis,
+                status=status, design_basis=basis if basis_complete else None, solar_basis=solar_basis, weather_classification=("historical_reanalysis" if historical_reanalysis else ("design_percentile" if design_weather else "unverified")),
                 weather_source=(weather.get("weather_source") if weather else None),
                 outdoor_dry_bulb_hourly_c=to,
                 defaults_used=dict(radiant_fractions=fr, film_coeffs=dict(hi=HI, hc=HC, hr=HR, ho=HO)),
