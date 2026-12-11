@@ -1,6 +1,18 @@
 # Calculation method
 
-Components per room: walls, roof, glazing conduction, glazing solar, people (sensible+latent), lighting, equipment, ventilation (sensible+latent), infiltration if applicable. Totals per room, apartment/zone, floor, building in kW, BTU/h, TR (1 TR = 3.517 kW = 12,000 BTU/h).
+Components per room: walls, roof, glazing conduction, glazing solar, people (sensible+latent), lighting, equipment/plug loads (sensible and latent where justified), ventilation (sensible+latent), infiltration if applicable. Totals per room, apartment/zone, floor, building in kW, BTU/h, TR (1 TR = 3.517 kW = 12,000 BTU/h).
+
+## Mandatory internal gains — ASHRAE basis
+
+Internal gains are mandatory inputs, not optional add-ons. Research the applicable edition of ASHRAE Handbook—Fundamentals, Chapter 18 (nonresidential cooling loads: people, lighting, motors/appliances/equipment) and Chapter 19 where schedules/time variation are relevant. Record the exact edition, chapter, table/section, page or URL, category/activity and units. Do not invent table references.
+
+- **People:** establish room design population/occupant density from project data and space use; determine activity and use the relevant ASHRAE sensible and latent heat rates separately in W/person. Keep the heat-gain population distinct from the ASHRAE 62.1 ventilation population unless they are demonstrably the same basis.
+- **Lighting:** derive installed watts from luminaire schedules and fixture wattages. If unavailable, use a justified category-specific lighting power density from the applicable adopted energy code/ASHRAE 90.1 or other checked ASHRAE data, clearly distinguishing code allowance from installed load. Account for justified use/special-allowance and ballast/driver losses; treat lighting as predominantly sensible unless evidence says otherwise.
+- **Equipment/plug loads/motors/appliances:** inventory each source from schedules, electrical drawings, specifications or nameplates. Determine actual input power, quantity, operating/load factor, diversity/coincidence, fraction of power released into the conditioned zone, heat rejection location and schedule. Nameplate watts are not automatically equal to room heat gain. Separate sensible and latent fractions only where justified by moisture/process data.
+- Prevent double counting with lighting, people, ventilation, fan/pump heat, process loads and loads already included in another component. A verified absence may be zero; missing information must never be silently converted to zero.
+- Document each input in `register` with value, unit, tag, source and use; document sources in `references`. If no defensible source/input exists, list the gap in the one missing-inputs message or label the explicit assumption and its effect.
+
+Current input schema supports global `gains.person_sensible_w`, `gains.person_latent_w`, optional `gains.lighting_w_m2`, and per-room `people`, `lighting_w_m2`, `equipment_w_m2`. Current RTS engine treats these gains as constant over the 24-hour design day; it does not yet model hourly schedules, per-equipment inventories, equipment latent fractions, or source-specific diversity. Do not claim those features were simulated. Until implemented and regression-tested, use a justified design-period profile, disclose the limitation, and do not apply arbitrary diversity factors.
 
 Method honesty: RTS or Heat Balance may be named only if the full procedure (radiant/convective split, time series/weighting factors, hourly solar and temperature profiles) was executed. Otherwise state the method actually used and its limitation.
 
