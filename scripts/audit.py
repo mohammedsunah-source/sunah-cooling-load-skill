@@ -120,7 +120,7 @@ def audit_input(inp):
         cons_fields = ["floor_construction"]
         if not r.get("roof"):
             cons_fields.append("ceiling_construction")
-        if r.get("partitions_m2", 0) > 0:
+        if finite_number(r.get("partitions_m2", 0)) and r.get("partitions_m2", 0) > 0:
             cons_fields.append("partition_construction")
         for field in cons_fields:
             if field not in r:
