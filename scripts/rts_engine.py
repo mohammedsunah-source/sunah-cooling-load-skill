@@ -129,9 +129,27 @@ def internal_gain_profiles(room, gains, radiant_fractions, internal_mult=1.0):
     if isinstance(legacy,bool) or not isinstance(legacy,(int,float)) or not math.isfinite(legacy) or legacy<0: raise ValueError("equipment_w_m2 must be finite and non-negative")
     for h in range(24):
         q=legacy*room["area_m2"]*internal_mult; eq_s[h]+=q; eq_r[h]+=q*radiant_fractions["equipment"]
+    aggregate=ig.get("aggregate_residential",{}) or {}
+    if not isinstance(aggregate,dict): raise ValueError("internal_gains.aggregate_residential must be an object")
+    agg_s=[0.0]*24; agg_l=[0.0]*24; agg_r=[0.0]*24
+    if aggregate:
+        for key in ("sensible_w","latent_w","schedule","radiant_fraction"):
+            if key not in aggregate: raise ValueError(f"aggregate_residential.{key} is required")
+        for key in ("sensible_w","latent_w","radiant_fraction"):
+            v=aggregate[key]
+            if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or v<0 or (key=="radiant_fraction" and v>1):
+                raise ValueError(f"aggregate_residential.{key} is outside the allowed range")
+        sched=_profile(aggregate["schedule"],"aggregate_residential.schedule",upper=1.0)
+        rf=aggregate["radiant_fraction"]
+        for h,factor in enumerate(sched):
+            agg_s[h]=aggregate["sensible_w"]*factor*internal_mult
+            agg_l[h]=aggregate["latent_w"]*factor*internal_mult
+            agg_r[h]=agg_s[h]*rf
     return dict(occupants=occupants,people_sensible=people_s,people_latent=people_l,lighting=lighting,lighting_radiant_fraction=light_rf,
-                equipment_sensible=eq_s,equipment_latent=eq_l,equipment_radiant_w=eq_r,internal_latent=[people_l[h]+eq_l[h] for h in range(24)],
-                schedule_basis=dict(people=people_basis,lighting=lighting_basis,equipment=equipment_basis or (["legacy_constant_full_day"] if legacy > 0 else [])))
+                equipment_sensible=eq_s,equipment_latent=eq_l,equipment_radiant_w=eq_r,aggregate_sensible=agg_s,aggregate_latent=agg_l,aggregate_radiant_w=agg_r,
+                internal_latent=[people_l[h]+eq_l[h]+agg_l[h] for h in range(24)],
+                schedule_basis=dict(people=people_basis,lighting=lighting_basis,equipment=equipment_basis or (["legacy_constant_full_day"] if legacy > 0 else []),
+                                    aggregate_residential=("explicit_24_hour_profile" if aggregate else [])))
 
 def compute(inp, solar_mult=1.0, internal_mult=1.0, vent_mult=1.0, ti_delta=0.0):
     loc, dc, ind, C = inp["location"], inp["design"], inp["indoor"], inp["constructions"]
@@ -189,7 +207,7 @@ def compute(inp, solar_mult=1.0, internal_mult=1.0, vent_mult=1.0, ti_delta=0.0)
                 gain["solar_glass"][n] += w["area_m2"] * w["shgc"] * I; gain["glass_cond"][n] += w["area_m2"] * w["u"] * (to[n] - ti)
             gain["people"][n] = igp["people_sensible"][n]
             gain["lighting"][n] = igp["lighting"][n]
-            gain["equipment"][n] = igp["equipment_sensible"][n]
+            gain["equipment"][n] = igp["equipment_sensible"][n] + igp["aggregate_sensible"][n]
         for kind, items in (("walls", r.get("walls", [])), ("roof", [r["roof"]] if r.get("roof") else [])):
             for w in items:
                 lay = C[w["construction"]]["layers"]; alpha = C[w["construction"]].get("absorptance", 0.675)
@@ -205,8 +223,8 @@ def compute(inp, solar_mult=1.0, internal_mult=1.0, vent_mult=1.0, ti_delta=0.0)
         for c in COMPS:
             rad = apply([x * fracs[c] for x in gain[c]], F_rad); load[c] = [gain[c][n] * (1 - fracs[c]) + rad[n] for n in range(24)]
         # Explicit per-equipment radiant fractions may differ from the legacy equipment default.
-        rad_eq = apply(igp["equipment_radiant_w"], F_rad)
-        load["equipment"] = [gain["equipment"][n] - igp["equipment_radiant_w"][n] + rad_eq[n] for n in range(24)]
+        rad_eq = apply([igp["equipment_radiant_w"][n] + igp["aggregate_radiant_w"][n] for n in range(24)], F_rad)
+        load["equipment"] = [gain["equipment"][n] - igp["equipment_radiant_w"][n] - igp["aggregate_radiant_w"][n] + rad_eq[n] for n in range(24)]
         sens = [sum(load[c][n] for c in COMPS) for n in range(24)]
         # ventilation (worst of listed conditions), instantaneous & constant
         v = vent_mult * (ven["l_s_person"] * r.get("people", 0) + ven["l_s_m2"] * r["area_m2"]) / 1000.0; best = None
