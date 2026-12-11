@@ -42,14 +42,24 @@ def build(inp, res, audit, plan=None):
                   table=dict(columns=["Room", "Floor", "Apt", "Area m2", "People", "Glass m2", "Glass azimuth", "Equip W/m2", "Light W/m2"], rows=rows)))
     rows = [[x["name"], x["apartment"], f"{x['area_m2']:.1f}", f2(x["sensible_kw"]), f2(x["latent_kw"]), f2(x["total_kw"]), f"{x['total_kw']/3.517:.2f}", str(x["peak_hour"]), f"{x['vent_l_s']:.1f}", str(x["rts_first6"][0])] for x in res["rooms"]]
     S.append(dict(title="6. Room results (each room at its own peak)", paragraphs=["Room peaks occur at different hours and must not be summed for the apartment or building load."], table=dict(columns=["Room", "Apt", "Area m2", "Sens kW", "Lat kW", "Total kW", "TR", "Peak h", "OA L/s", "RTS r0"], rows=rows)))
+    ig_rows = []
+    for x in res["rooms"]:
+        q = x.get("internal_gains_peak_w", {})
+        ig_rows.append([x["name"], str(x["peak_hour"]), f2(q.get("people_sensible", 0)), f2(q.get("people_latent", 0)), f2(q.get("lighting", 0)), f2(q.get("equipment_sensible", 0)), f2(q.get("equipment_latent", 0))])
+    S.append(dict(title="6A. Internal heat gains by source (room peak)", paragraphs=["Values are source heat gains in W at each room's own peak hour, before the RTS radiant time delay is applied. They are not interchangeable with the component cooling-load values in the room results table."], table=dict(columns=["Room", "Peak h", "People sens W", "People latent W", "Lighting W", "Equipment sens W", "Equipment latent W"], rows=ig_rows)))
     rows = [[a["floor"], a["name"], f"{a['area_m2']:.1f}", f2(a["sensible_kw"]), f2(a["latent_kw"]), f2(a["total_kw"]), f"{a['total_kw']/3.517:.2f}", str(a["peak_hour"]), f2(a["sum_of_member_peaks_kw"])] for a in res["apartments"]]
     S.append(dict(title="7. Apartment / zone results (coincident)", paragraphs=[], table=dict(columns=["Floor", "Apartment", "Area m2", "Sens kW", "Lat kW", "Total kW", "TR", "Peak h", "Sum of room peaks kW"], rows=rows)))
     rows = [[f["name"], str(f["multiplier"]), f"{f['area_m2']:.1f}", f2(f["sensible_kw"]), f2(f["latent_kw"]), f2(f["total_kw"]), f"{f['total_kw']/3.517:.2f}", str(f["peak_hour"]), f2(f["vent_kw"])] for f in res["floors"]]
     S.append(dict(title="8. Floor results (coincident, one floor)", paragraphs=[], table=dict(columns=["Floor", "Multiplier", "Area m2", "Sens kW", "Lat kW", "Total kW", "TR", "Peak h", "Outdoor air kW"], rows=rows)))
     comp = b["components_kw"]; tot_s = b["sensible_kw"]
-    rows = [[COMPN[c], f2(comp[c]), f"{comp[c]/b['total_kw']*100:.1f} %"] for c in COMPN] + [["Outdoor air (sensible + latent)", f2(sum(f["vent_kw"] * f["multiplier"] for f in res["floors"])), f"{sum(f['vent_kw']*f['multiplier'] for f in res['floors'])/b['total_kw']*100:.1f} %"],
-            ["People latent", f2(b["total_kw"] - sum(comp.values()) - sum(f["vent_kw"] * f["multiplier"] for f in res["floors"])), ""]]
+    rows = [[COMPN[c], f2(comp[c]), f"{comp[c]/b['total_kw']*100:.1f} %"] for c in COMPN] + [["Outdoor air (sensible + latent)", f2(sum(f["vent_kw"] * f["multiplier"] for f in res["floors"])), f"{sum(f['vent_kw']*f['multiplier'] for f in res['floors'])/b['total_kw']*100:.1f} %"]]
     S.append(dict(title="9. Building load breakdown at the coincident peak", paragraphs=[f"Peak hour {b['peak_hour']}; {b['floors']} floor(s)."], table=dict(columns=["Component", "kW", "Share"], rows=rows)))
+    ig = b.get("internal_gains_kw", {})
+    ig_rows = [[name.replace("_", " ").title(), f2(ig.get(key, 0)), ""] for key, name in [
+        ("people_sensible", "People sensible heat gain"), ("people_latent", "People latent heat gain"),
+        ("lighting", "Lighting heat gain"), ("equipment_sensible", "Equipment sensible heat gain"),
+        ("equipment_latent", "Equipment latent heat gain")]]
+    S.append(dict(title="9A. Internal heat gains by source at the building coincident peak", paragraphs=["Source heat gains in kW at the building peak hour, before applying radiant time-series delay. These are a diagnostic source breakdown, not a separate additive cooling-load subtotal."], table=dict(columns=["Internal source", "Heat gain kW", "Note"], rows=ig_rows)))
     if res.get("sensitivity"):
         S.append(dict(title="10. Sensitivity of the building total", paragraphs=["One-at-a-time changes to the least certain inputs."], table=dict(columns=["Case", "Total kW", "Change %"], rows=[[s["case"], f2(s["total_kw"]), f"{s['delta_pct']:+.1f}"] for s in res["sensitivity"]])))
     S.append(dict(title="Appendix A. Automated audit", paragraphs=["Every check below was executed by scripts/audit.py before this report was issued."], table=dict(columns=["Severity", "Code", "Finding"], rows=[[a["severity"], a["code"], a["message"]] for a in audit] or [["-", "-", "No findings"]])))
