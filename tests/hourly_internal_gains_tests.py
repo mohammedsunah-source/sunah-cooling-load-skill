@@ -69,6 +69,12 @@ class HourlyInternalGainTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "must be 0..1"):
             compute(inp)
 
+    def test_missing_equipment_heat_fraction_is_rejected(self):
+        inp = self.configured()
+        del inp["rooms"][0]["internal_gains"]["equipment"][0]["heat_to_zone_fraction"]
+        with self.assertRaisesRegex(ValueError, "is required"):
+            compute(inp)
+
     def test_legacy_constant_inputs_remain_supported(self):
         result = compute(copy.deepcopy(self.fixture))
         self.assertGreater(result["building"]["total_kw"], 0)
