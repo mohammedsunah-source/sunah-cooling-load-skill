@@ -96,7 +96,12 @@ def internal_gain_profiles(room, gains, radiant_fractions, internal_mult=1.0):
         if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or v<0: raise ValueError(f"people.{name} must be finite and non-negative")
     people_s=[n*psen for n in occupants]; people_l=[n*plat for n in occupants]
     legacy_lpd=room.get("lighting_w_m2",gains.get("lighting_w_m2",0))
-    light_w=lc.get("installed_w",lc.get("power_density_w_m2",legacy_lpd)*room["area_m2"])
+    if "installed_w" in lc:
+        light_w=lc["installed_w"]
+    else:
+        lpd=lc.get("power_density_w_m2",legacy_lpd)
+        if isinstance(lpd,bool) or not isinstance(lpd,(int,float)) or not math.isfinite(lpd) or lpd<0: raise ValueError("lighting power density must be finite and non-negative")
+        light_w=lpd*room["area_m2"]
     if isinstance(light_w,bool) or not isinstance(light_w,(int,float)) or not math.isfinite(light_w) or light_w<0: raise ValueError("lighting installed watts must be finite and non-negative")
     light_schedule=_profile(lc.get("schedule"),"lighting.schedule",upper=1.0)
     lighting=[light_w*x*internal_mult for x in light_schedule]
