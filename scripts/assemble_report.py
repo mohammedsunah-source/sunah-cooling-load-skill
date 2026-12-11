@@ -12,9 +12,14 @@ CAPTION = ("Heat map of the calculated space cooling load at each room's own pea
 def build(inp, res, audit, plan=None):
     b = res["building"]; m = dict(inp["meta"]); errs = [a for a in audit if a["severity"] == "ERROR"]
     if errs: sys.exit("Audit has blocking errors; fix them before assembling: " + "; ".join(e["code"] for e in errs))
-    m["status"] = "preliminary" if res["status"] == "preliminary" else "final"
+    m["status"] = res.get("status", "preliminary")
     if m["status"] == "preliminary": m.setdefault("preliminary_reason", "Solar data from the open clear-sky model (not measured/ASHRAE design solar series); construction and internal-load inputs as tagged. Not for equipment selection or code submission.")
     d = res["defaults_used"]; fr = d["radiant_fractions"]
+    if m["status"] == "weather_based":
+        ws = res.get("weather_source") or {}
+        m["weather_source"] = ws.get("provider", "Open weather source")
+        m["weather_date"] = ws.get("date", "")
+        m["weather_grid"] = str(ws.get("grid_latitude", "")) + " / " + str(ws.get("grid_longitude", ""))
     rep = dict(meta=m, method_executed=True, charts=[], sections=[])
     rep["summary"] = [f"Method: {res['method']}",
         f"Coincident building peak at hour {b['peak_hour']}: sensible {f2(b['sensible_kw'])} kW, latent {f2(b['latent_kw'])} kW, total {f2(b['total_kw'])} kW = {f2(b['total_tr'])} TR ({b['total_btuh']:,.0f} BTU/h) for {b['floors']} floor(s), {b['area_m2']:.0f} m2.",
@@ -29,9 +34,12 @@ def build(inp, res, audit, plan=None):
     ind = res["indoor"]
     S.append(dict(title="3. Design conditions", paragraphs=[], table=dict(columns=["Item", "Value"], rows=[
         ["Location", inp["location"].get("name", "")], ["Latitude / longitude / elevation", f"{inp['location']['lat']} / {inp['location']['lon']} / {inp['location'].get('elev_m',0)} m"],
-        ["Outdoor design DB / daily range / day of year", f"{inp['design']['db']} C / {inp['design']['range']} K / {inp['design']['doy']}"],
+        ["Outdoor weather basis", (f"ERA5 historical extreme day {inp['design']['weather_profile']['weather_source']['date']}; max {max(inp['design']['weather_profile']['hourly']['dry_bulb_c']):.1f} C; grid {inp['design']['weather_profile']['weather_source'].get('grid_latitude')} / {inp['design']['weather_profile']['weather_source'].get('grid_longitude')}" if inp['design'].get('weather_profile') else f"{inp['design']['db']} C / daily range {inp['design']['range']} K / DOY {inp['design']['doy']}")],
         ["Indoor DB / RH / humidity ratio", f"{ind['db']} C / {ind['rh']} % / {ind['w_kg_kg']*1000:.2f} g/kg"], ["Pressure", f"{ind['pressure_kpa']:.2f} kPa"]] +
         [[f"Ventilation condition: {c['name']}", f"DB {c['db']} C, " + (f"WB {c['wb']} C" if 'wb' in c else f"W {c['w_kg_kg']*1000:.1f} g/kg")] for c in inp["ventilation"]["conditions"]])))
+    if inp["design"].get("weather_profile"):
+        ws = inp["design"]["weather_profile"].get("weather_source", {})
+        S[-1]["paragraphs"].append("Weather source: " + ws.get("provider", "") + "; dataset: " + ws.get("dataset", "") + "; date: " + ws.get("date", "") + "; timezone: " + ws.get("timezone", "") + ". ERA5 is gridded reanalysis, not station observation or percentile design weather; this is an extreme-day stress test, not the code design condition.")
     rows = []
     for n, c in inp["constructions"].items():
         rows.append([n, f"{res['u_values'][n]:.3f}", f"{c.get('absorptance','-')}", "; ".join(f"{L['d']*1000:.0f} mm k={L['k']}" if 'd' in L else f"R={L['r']}" for L in c["layers"])])
@@ -69,7 +77,8 @@ def build(inp, res, audit, plan=None):
                   table=dict(columns=["Room", "r0", "r1", "r2", "r3", "r4", "r5", "Sum(24)"], rows=[[x["name"]] + [f"{v:.3f}" for v in x["rts_first6"]] + [f"{x['rts_sum']:.4f}"] for x in res["rooms"]])))
     rep["values"] = inp["register"]
     rep["results"] = dict(rooms=[dict(name=f"{x['apartment']} / {x['name']}", area_m2=x["area_m2"], sensible_kw=x["sensible_kw"], latent_kw=x["latent_kw"], total_kw=x["total_kw"]) for x in res["rooms"]],
-                          building=dict(sensible_kw=b["sensible_kw"], latent_kw=b["latent_kw"], total_kw=b["total_kw"]))
+                          building=dict(sensible_kw=b["sensible_kw"], latent_kw=b["latent_kw"], total_kw=b["total_kw"]),
+        weather_source=res.get("weather_source"))
     rep["charts"] = [dict(type="hourly", title="Building cooling load over the design day (kW)", series={"Building": b["hourly_total_kw"]}),
                      dict(type="hourly", title="Internal heat gain profiles at the building (kW)", series=b.get("internal_gains_hourly_kw", {})),
                      dict(type="bar", title="Load components at the peak hour (kW)", labels=list(COMPN.values()), values=[round(comp[c], 2) for c in COMPN])]
