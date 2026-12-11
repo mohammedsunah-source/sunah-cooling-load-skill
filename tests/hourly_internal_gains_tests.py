@@ -76,7 +76,8 @@ class HourlyInternalGainTests(unittest.TestCase):
         self.assertEqual(profiles["aggregate_sensible"][14], 0)
         result = compute(inp)
         out = next(x for x in result["rooms"] if x["name"] == "Living")
-        self.assertEqual(out["internal_gains_peak_w"]["aggregate_residential_sensible"], 0)
+        self.assertEqual(out["internal_gains_hourly_w"]["aggregate_residential_sensible"][15], 500)
+        self.assertEqual(out["internal_gains_hourly_w"]["aggregate_residential_latent"][15], 120)
 
     def test_aggregate_profile_requires_24_hour_schedule(self):
         inp = self.configured()
