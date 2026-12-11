@@ -37,7 +37,8 @@ Never state a result you cannot defend. Validation honesty: the engine is intern
 
 Report status (set `meta.status`):
 - `final` - all core inputs are Extracted / Code-Based / Standard-Based / Weather-Based / User-Provided.
-- `preliminary` - core inputs exist except measured solar/weather series. Allowed ONLY after the research ladder in step 4 was exhausted. Run `scripts/rts_engine.py` (solar from the declared open Hottel clear-sky model; the engine sets status preliminary automatically), show the result with a sensitivity table (`--sensitivity`), label it PRELIMINARY on the cover page and in the summary, state which inputs are Assumed, and never recommend equipment selection from it.
+- `weather_based` - a complete 24-hour historical weather profile was fetched with `scripts/weather_fetch.py` and supplied as `design.weather_profile`. The RTS engine consumes the ERA5 dry-bulb and solar series. Label the report WEATHER-BASED HISTORICAL PROFILE, cite the source/date/coordinates, and state that reanalysis is not measured station data or an ASHRAE/NOAA percentile design condition. Do not promote this status to `final` or recommend equipment selection until design-weather suitability and all core construction, glazing, occupancy, lighting, equipment, ventilation and infiltration inputs are verified.
+- `preliminary` - core inputs exist but no complete hourly weather profile was obtained after the research ladder in step 4 was exhausted. Run `scripts/rts_engine.py` using the declared open Hottel clear-sky model; label it PRELIMINARY, show sensitivity, state assumptions, and never recommend equipment selection.
 - `partial` - core inputs unresolved (location, areas, envelope or occupancy basis): withhold the final load/TR and say why (section 3).
 
 ## 1A. Mandatory internal heat gains (ASHRAE — never omit)
