@@ -40,6 +40,38 @@ Report status (set `meta.status`):
 - `preliminary` - core inputs exist except measured solar/weather series. Allowed ONLY after the research ladder in step 4 was exhausted. Run `scripts/rts_engine.py` (solar from the declared open Hottel clear-sky model; the engine sets status preliminary automatically), show the result with a sensitivity table (`--sensitivity`), label it PRELIMINARY on the cover page and in the summary, state which inputs are Assumed, and never recommend equipment selection from it.
 - `partial` - core inputs unresolved (location, areas, envelope or occupancy basis): withhold the final load/TR and say why (section 3).
 
+## 1A. Mandatory internal heat gains (ASHRAE — never omit)
+
+Every room/zone calculation MUST explicitly evaluate and report all three internal-gain groups below. A blank field or an absent drawing symbol is not evidence of zero load.
+
+1. **People / occupancy**
+   - Establish the design occupant count or occupant density for each room from room use, schedules, project brief, furniture/layout, and applicable code/ASHRAE space data. Do not infer occupant count from floor area alone when a more specific basis is available.
+   - Determine activity level and use the applicable ASHRAE Fundamentals people heat-gain data for that activity and indoor conditions. Enter sensible and latent heat per person separately (W/person); identify the source edition, chapter/table, activity and units.
+   - Keep occupancy count, peak occupancy, diversity and hourly schedule distinct. Do not confuse ASHRAE 62.1 ventilation population with the heat-gain basis without checking that they represent the same design population.
+
+2. **Electric lighting**
+   - Determine installed lighting power from luminaire schedules, reflected ceiling plans, fixture counts/types and manufacturer wattages. If unavailable, research a defensible lighting power density (LPD) from the applicable energy code (e.g. SBC/ASHRAE 90.1 where applicable) or a relevant ASHRAE source; record the space category, edition/table and whether it is a code allowance or installed design value.
+   - Calculate room lighting input as installed W or W/m², applying only justified lighting-use and special-allowance factors. Include driver/ballast and other luminaire losses where applicable, without double counting.
+   - Treat lighting heat as predominantly sensible unless a specific source justifies otherwise. Apply the RTS radiant/convective split and thermal storage; do not equate instantaneous electrical watts directly to the hourly cooling load.
+
+3. **Plug loads, appliances, motors and process equipment**
+   - Inventory equipment by room using equipment schedules, nameplates, electrical drawings, specifications and manufacturer data. Capture quantity, rated input (W or kW), operating/load factor, diversity/coincidence, fraction of input dissipated inside the conditioned space, and operating schedule.
+   - Do not automatically use nameplate electrical rating as room heat gain. Distinguish input power from useful output, motor location/drive losses, heat rejected outdoors, equipment serving other spaces, and equipment with refrigeration or exhaust rejection. Count only the heat actually released to the conditioned zone.
+   - Use applicable ASHRAE Fundamentals internal-load data or a documented equipment-specific source when project data are absent. Separate sensible and latent fractions when moisture is released; do not assign latent load to ordinary office electronics without evidence.
+   - Prevent double counting with lighting, people, ventilation, fan/pump heat, process loads, and equipment already represented elsewhere in the model.
+
+**Research and evidence rules**
+- Research the current/relevant ASHRAE Handbook—Fundamentals internal heat-gain guidance (people, lighting, motors/appliances/equipment) and the applicable ASHRAE/locally adopted energy-code provisions. Use ASHRAE 90.1 lighting-power provisions only as an appropriate LPD/code-limit source, not as proof of installed wattage. Use ASHRAE 62.1 for ventilation population/airflow, not as a substitute for people heat-gain tables.
+- Record source title, edition/year, chapter, table/section, page or URL, space category/activity, value, unit and classification tag in `register` and `references`. Never cite a table or edition that was not actually checked.
+- Extract project-specific counts and equipment/lighting wattages from drawings and schedules first. Use code/ASHRAE defaults only when project-specific data are unavailable, label them **Assumed** or **Code-Based** as appropriate, and disclose their impact.
+- If essential occupant count, lighting basis or equipment inventory cannot be obtained from drawings, project data, applicable references or open sources, include all such gaps together in the single missing-inputs message. A justified zero is allowed only when verified (e.g. no equipment in the room); otherwise mark **Unverified** and do not silently set zero.
+- Report each room's people sensible/latent, lighting, equipment sensible/latent (where applicable), and internal-gain subtotal separately, then show the contribution to room, zone, floor and building peaks.
+
+**Engine capability and honesty**
+- Current `scripts/rts_engine.py` accepts global `gains.person_sensible_w` and `gains.person_latent_w`, optional `gains.lighting_w_m2`, and room-level `people`, `lighting_w_m2`, and `equipment_w_m2`. It currently applies constant internal gains across all 24 hours; it does NOT yet consume hourly occupancy, lighting or equipment schedules, individual equipment inventories, or equipment latent fractions.
+- Therefore, collect and document schedules and equipment breakdowns, but do not claim that schedule diversity or equipment-level latent fractions were dynamically modelled by this engine. Until schedule arrays and per-source gain modelling are implemented and tested, use a defensible declared design-period input, disclose the constant-profile limitation, and mark results preliminary/limited where the schedule can materially change the peak. Do not silently apply an arbitrary diversity factor.
+- Never issue a report that implies people, lighting or equipment were included if their input basis is absent. The audit/report must identify missing or assumed internal loads visibly.
+
 ## 2. The single missing-inputs message
 
 Goal: one message, one pass, zero redundancy.
