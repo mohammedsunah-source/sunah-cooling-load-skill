@@ -385,7 +385,7 @@ def audit_report(rep):
     if not isinstance(rep, dict):
         add("ERROR", "REP-SCHEMA", "Report must be a JSON object.")
         return
-    allowed_status = {"final", "preliminary", "partial"}
+    allowed_status = {"final", "preliminary", "partial", "weather_based"}
     m = rep.get("meta", {})
     if not isinstance(m, dict):
         add("ERROR", "REP-META", "Report meta must be an object.")
@@ -397,6 +397,8 @@ def audit_report(rep):
         add("ERROR", "REP-PARTIAL", "Partial report must withhold the building result.")
     if st == "preliminary" and not m.get("preliminary_reason"):
         add("ERROR", "REP-PRELIM", "Preliminary report needs meta.preliminary_reason.")
+    if st == "weather_based" and (not m.get("weather_source") or not m.get("weather_date")):
+        add("ERROR", "REP-WEATHER", "Weather-based report must identify the weather provider and date.")
     values = rep.get("values", [])
     if not isinstance(values, list):
         add("ERROR", "REP-VALUES", "Report values must be an array.")
