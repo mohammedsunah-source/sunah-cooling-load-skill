@@ -57,6 +57,46 @@ class StandardsResolverTests(unittest.TestCase):
         self.assertTrue(any(r["tag"] == "Code-Based" for r in x["register"]))
         self.assertTrue(any(r["tag"] == "Standard-Based" for r in x["register"]))
 
+    def test_ashrae_residential_aggregate_gains_are_resolved_with_explicit_allocation(self):
+        x = self.configured()
+        cfg = x["design"]["standard_defaults"]
+        cfg.pop("ventilation_basis", None)
+        cfg.pop("bedroom_count", None)
+        cfg["residential_internal_gains"] = {
+            "basis": "ASHRAE_FUNDAMENTALS_2025_CH17_AGGREGATE",
+            "occupants": 4,
+            "allocation_weights": {"Living": 0.7, "Kitchen": 0.3},
+            "schedule": [0.0] * 15 + [1.0] + [0.0] * 8
+        }
+        for room in x["rooms"]:
+            room.pop("people", None)
+            room.pop("lighting_w_m2", None)
+            room.pop("equipment_w_m2", None)
+            room.pop("internal_gains", None)
+        resolved, manifest = SR.resolve(x)
+        area = sum(r["area_m2"] for r in resolved["rooms"])
+        expected_s = 136 + 2.2 * area + 22 * 4
+        expected_l = 20 + 0.22 * area + 12 * 4
+        living = next(r for r in resolved["rooms"] if r["name"] == "Living")
+        kitchen = next(r for r in resolved["rooms"] if r["name"] == "Kitchen")
+        self.assertAlmostEqual(living["internal_gains"]["aggregate_residential"]["sensible_w"], expected_s * 0.7)
+        self.assertAlmostEqual(kitchen["internal_gains"]["aggregate_residential"]["latent_w"], expected_l * 0.3)
+        self.assertTrue(any("Aggregate residential internal sensible" in r["name"] for r in resolved["register"]))
+        self.assertTrue(any(a["name"] == "ASHRAE residential aggregate internal gains" for a in manifest["applied"]))
+
+    def test_aggregate_internal_gains_require_explicit_hourly_schedule(self):
+        x = self.configured()
+        cfg = x["design"]["standard_defaults"]
+        cfg["residential_internal_gains"] = {
+            "basis": "ASHRAE_FUNDAMENTALS_2025_CH17_AGGREGATE",
+            "occupants": 4, "allocation_weights": {"Living": 1.0}
+        }
+        for room in x["rooms"]:
+            room.pop("people", None); room.pop("lighting_w_m2", None)
+            room.pop("equipment_w_m2", None); room.pop("internal_gains", None)
+        with self.assertRaisesRegex(ValueError, "24-hour"):
+            SR.resolve(x)
+
     def test_unsupported_climate_zone_fails_closed(self):
         x = self.configured()
         x["design"]["standard_defaults"]["climate_zone"] = 2
