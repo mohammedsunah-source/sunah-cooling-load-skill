@@ -79,6 +79,7 @@ def resolve(inp):
     limits = SBC602_2024_ZONE1
     glazing_u = next(v for upper, v in limits["glazing_u_max_by_ratio"] if ratio <= upper)
     roles = cfg.get("construction_roles", {})
+    out["code_limits"] = {"roof_u": limits["roof_u_max"], "wall_u": limits["mass_wall_u_max"], "glass_u": glazing_u, "glass_shgc": limits["glazing_shgc_max"]}
     applied = []
     for role, target, label in (
         ("roof", limits["roof_u_max"], "SBC 602 Zone 1 conditioned roof Umax"),
@@ -110,7 +111,7 @@ def resolve(inp):
     # Occupant count fallback: bedrooms + 1, only if room types are explicit.
     room_types = [str(r.get("room_type", "")).lower() for r in out.get("rooms", [])]
     bedrooms = [r for r in out.get("rooms", []) if str(r.get("room_type", "")).lower() in ("bedroom", "sleeping")]
-    if bedrooms and any(t in ("living", "living_room", "family") for t in room_types):
+    if bedrooms and any(t in ("living", "living_room", "family") for t in room_types) and all("people" not in r for r in out.get("rooms", [])):
         total_occ = len(bedrooms) + 1
         for room in out["rooms"]:
             if "people" not in room:
@@ -149,7 +150,7 @@ def main():
     with open(args.input, encoding="utf-8") as f:
         inp = json.load(f)
     resolved, manifest = resolve(inp)
-    with open(args.output if hasattr(args, "output") else args.o, "w", encoding="utf-8") as f:
+    with open(args.o, "w", encoding="utf-8") as f:
         json.dump(resolved, f, indent=2, ensure_ascii=False)
     with open(args.manifest, "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)
