@@ -14,7 +14,7 @@ def payload():
     names = weather_fetch.VARIABLES
     hourly = {"time": [f"2025-08-15T{i:02d}:00" for i in range(24)]}
     for n in names: hourly[n] = [float(i + 1) for i in range(24)]
-    return {"timezone":"Asia/Riyadh","elevation":612,"generationtime_ms":1.2,"hourly":hourly}
+    return {"timezone":"Asia/Riyadh","latitude":24.75,"longitude":46.75,"elevation":612,"generationtime_ms":1.2,"hourly":hourly}
 
 def main():
     old = weather_fetch.urllib.request.urlopen
@@ -25,6 +25,9 @@ def main():
         assert result["hourly"]["dry_bulb_c"][0] == 1.0
         assert result["hourly"]["beam_normal_w_m2"][-1] == 24.0
         assert result["weather_source"]["dataset"] == "ERA5 hourly reanalysis"
+        assert result["weather_source"]["requested_latitude"] == 24.7136
+        assert result["weather_source"]["grid_latitude"] == 24.75
+        assert result["weather_source"]["grid_longitude"] == 46.75
         assert "not ASHRAE percentile" in result["weather_source"]["classification"]
         bad = payload(); bad["hourly"]["direct_normal_irradiance"][3] = None
         weather_fetch.urllib.request.urlopen = lambda *a, **k: FakeResponse(bad)
