@@ -51,6 +51,18 @@ Room output includes a peak-hour `internal_gains_peak_w` breakdown for people se
 
 Method honesty: RTS or Heat Balance may be named only if the full procedure (radiant/convective split, time series/weighting factors, hourly solar and temperature profiles) was executed. Otherwise state the method actually used and its limitation.
 
+## Open weather-data acquisition
+
+Fetch a local 24-hour historical ERA5 profile before running RTS:
+
+```bash
+python scripts/weather_fetch.py --lat 24.7136 --lon 46.6753 --date 2025-08-15 --timezone Asia/Riyadh -o weather_profile.json
+```
+
+Copy the complete JSON object from `weather_profile.json` into `design.weather_profile` in the RTS input. The engine consumes its 24 hourly dry-bulb temperatures and direct-normal/diffuse-horizontal irradiance instead of the sinusoidal dry-bulb curve and Hottel clear-sky solar model. The fetcher pins the Open-Meteo Archive API to ERA5 and records coordinates, date, timezone, URL, units and retrieval timestamp. It retains hourly RH/dew point for audit, but these do not replace the separate outdoor ventilation design condition in this engine.
+
+Important distinction: this is a historical reanalysis day, not measured station data and not an ASHRAE/NOAA percentile design condition. Choose a representative hot design day or run a multi-day/percentile analysis before equipment selection. Do not mark the report final solely because weather was fetched. Unknown construction, glazing, infiltration, occupancy, lighting and equipment remain assumed/unverified and must retain their tags. If the profile is absent or incomplete, fail closed rather than silently substituting missing weather values.
+
 ## Primary engine: scripts/rts_engine.py
 ASHRAE RTS (Fundamentals Ch.18) computed from first principles: (1) wall/roof heat gain from the 24 h sol-air profile through the periodic (harmonic) response of the actual layer stack with films; (2) per-room radiant time series from a periodic zone heat balance (adiabatic back surfaces, linearised radiation hr=5.13, hc=3.16, uniform radiant distribution, air at setpoint), sum = 1; (3) radiant/convective split (defaults people 0.70, lighting 0.67, equipment 0.30, conduction 0.63, solar 1.0, overridable via `radiant_fractions`); (4) outdoor air psychrometric at the worst listed condition; (5) aggregation to apartment, floor, building with coincident hours and `floor_multipliers`.
 Declared simplifications: solar uses the same radiant series; floors/partitions/ceilings adiabatic mass; no ground contact; no infiltration; Hottel clear-sky solar unless `design.solar_series` [[beam_normal, diffuse_horizontal] x24] is supplied (then set `design.solar_basis`).
