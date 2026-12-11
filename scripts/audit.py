@@ -20,6 +20,15 @@ def need(mapping, keys, label):
         return False
     return True
 
+def audit_profile(values, label, upper=1.0):
+    if not isinstance(values, list) or len(values) != 24:
+        add("ERROR", "IN-SCHEDULE", f"{label} must contain exactly 24 hourly values.")
+        return
+    for hour, value in enumerate(values, 1):
+        if not finite_number(value) or value < 0 or (upper is not None and value > upper):
+            add("ERROR", "IN-SCHEDULE", f"{label} hour {hour} must be finite and within 0..{upper if upper is not None else 'infinity'}.")
+            return
+
 def audit_input(inp):
     if not isinstance(inp, dict):
         add("ERROR", "IN-SCHEMA", "Input must be a JSON object.")
@@ -117,6 +126,54 @@ def audit_input(inp):
         for field in ("equipment_w_m2", "lighting_w_m2", "partitions_m2"):
             if field in r and (not finite_number(r[field]) or r[field] < 0):
                 add("ERROR", "IN-ROOM-NUM", f"{n}: {field} must be finite and non-negative.")
+        ig = r.get("internal_gains", {})
+        if not isinstance(ig, dict):
+            add("ERROR", "IN-INTERNAL", f"{n}: internal_gains must be an object.")
+            ig = {}
+        for source in ("people", "lighting"):
+            cfg = ig.get(source, {})
+            if not isinstance(cfg, dict):
+                add("ERROR", "IN-INTERNAL", f"{n}: internal_gains.{source} must be an object.")
+                continue
+            schedule_key = "occupants_by_hour" if source == "people" and "occupants_by_hour" in cfg else "schedule"
+            if schedule_key in cfg:
+                audit_profile(cfg[schedule_key], f"{n} {source}.{schedule_key}", upper=None if schedule_key == "occupants_by_hour" else 1.0)
+            for key in (("count", "sensible_w_per_person", "latent_w_per_person") if source == "people" else ("installed_w", "power_density_w_m2", "radiant_fraction")):
+                if key in cfg:
+                    value = cfg[key]
+                    upper = 1.0 if key == "radiant_fraction" else None
+                    if not finite_number(value) or value < 0 or (upper is not None and value > upper):
+                        add("ERROR", "IN-INTERNAL-NUM", f"{n}: internal_gains.{source}.{key} is outside its allowed range.")
+        eq_items = ig.get("equipment", [])
+        if not isinstance(eq_items, list):
+            add("ERROR", "IN-EQUIPMENT", f"{n}: internal_gains.equipment must be an array.")
+        else:
+            for ei, item in enumerate(eq_items):
+                if not isinstance(item, dict):
+                    add("ERROR", "IN-EQUIPMENT", f"{n}: equipment item {ei} must be an object.")
+                    continue
+                for key in ("input_w", "quantity"):
+                    if key in item and (not finite_number(item[key]) or item[key] < 0):
+                        add("ERROR", "IN-EQUIPMENT-NUM", f"{n}: equipment[{ei}].{key} must be finite and non-negative.")
+                for key in ("heat_to_zone_fraction", "sensible_fraction", "radiant_fraction"):
+                    if key in item and (not finite_number(item[key]) or not 0 <= item[key] <= 1):
+                        add("ERROR", "IN-EQUIPMENT-FRAC", f"{n}: equipment[{ei}].{key} must be between 0 and 1.")
+                for key in ("input_w", "heat_to_zone_fraction", "sensible_fraction"):
+                    if key not in item:
+                        add("ERROR", "IN-EQUIPMENT-REQUIRED", f"{n}: equipment[{ei}].{key} is required.")
+                if "schedule" in item:
+                    audit_profile(item["schedule"], f"{n} equipment[{ei}].schedule")
+                else:
+                    add("WARN", "IN-EQUIPMENT-SCHEDULE", f"{n}: equipment[{ei}] uses a constant 24-hour operating profile; confirm or provide a schedule.")
+        pcfg = ig.get("people", {}) if isinstance(ig.get("people", {}), dict) else {}
+        if finite_number(people) and people > 0 and not ("schedule" in pcfg or "occupants_by_hour" in pcfg):
+            add("WARN", "IN-OCC-SCHEDULE", f"{n}: occupancy uses a constant 24-hour profile; confirm or provide an hourly schedule.")
+        lcfg = ig.get("lighting", {}) if isinstance(ig.get("lighting", {}), dict) else {}
+        light_basis = lcfg.get("installed_w", lcfg.get("power_density_w_m2", r.get("lighting_w_m2", inp["gains"].get("lighting_w_m2", 0))))
+        if finite_number(light_basis) and light_basis > 0 and "schedule" not in lcfg:
+            add("WARN", "IN-LIGHT-SCHEDULE", f"{n}: lighting uses a constant 24-hour profile; confirm or provide an hourly schedule.")
+        if not eq_items and finite_number(r.get("equipment_w_m2", 0)) and r.get("equipment_w_m2", 0) > 0:
+            add("WARN", "IN-EQUIP-SCHEDULE", f"{n}: legacy equipment density is constant for 24 hours; confirm or replace with equipment items and schedules.")
         cons_fields = ["floor_construction"]
         if not r.get("roof"):
             cons_fields.append("ceiling_construction")

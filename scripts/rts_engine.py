@@ -71,6 +71,67 @@ def angular_factor(theta_deg):
     """Generic beam SHGC(theta)/SHGC(0) for clear double glazing: 1-(theta/90)^5 (Assumed; replace with manufacturer/Window data)."""
     return max(0.0, 1.0 - (min(theta_deg, 90.0) / 90.0) ** 5)
 
+
+
+def _profile(values, label, default=1.0, upper=None):
+    if values is None: return [float(default)] * 24
+    if not isinstance(values, list) or len(values) != 24: raise ValueError(f"{label} must contain exactly 24 hourly values")
+    out=[]
+    for i,v in enumerate(values):
+        if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or v<0 or (upper is not None and v>upper): raise ValueError(f"{label}[{i}] is outside the allowed numeric range")
+        out.append(float(v))
+    return out
+
+def internal_gain_profiles(room, gains, radiant_fractions, internal_mult=1.0):
+    """Source-resolved 24-hour internal gains; legacy scalar inputs remain supported."""
+    ig=room.get("internal_gains",{}) or {}
+    if not isinstance(ig,dict): raise ValueError(f"{room.get('name','Room')}: internal_gains must be an object")
+    pc=ig.get("people",{}) or {}; lc=ig.get("lighting",{}) or {}
+    if not isinstance(pc,dict) or not isinstance(lc,dict): raise ValueError("internal_gains.people/lighting must be objects")
+    count=pc.get("count",room.get("people",0))
+    if isinstance(count,bool) or not isinstance(count,(int,float)) or not math.isfinite(count) or count<0: raise ValueError("people count must be finite and non-negative")
+    occupants=_profile(pc["occupants_by_hour"],"people.occupants_by_hour") if "occupants_by_hour" in pc else [count*x for x in _profile(pc.get("schedule"),"people.schedule",upper=1.0)]
+    psen=pc.get("sensible_w_per_person",gains["person_sensible_w"]); plat=pc.get("latent_w_per_person",gains["person_latent_w"])
+    for name,v in (("sensible_w_per_person",psen),("latent_w_per_person",plat)):
+        if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or v<0: raise ValueError(f"people.{name} must be finite and non-negative")
+    people_s=[n*psen for n in occupants]; people_l=[n*plat for n in occupants]
+    people_basis = "occupants_by_hour" if "occupants_by_hour" in pc else ("hourly_schedule" if "schedule" in pc else "constant_full_day_assumption")
+    legacy_lpd=room.get("lighting_w_m2",gains.get("lighting_w_m2",0))
+    if "installed_w" in lc:
+        light_w=lc["installed_w"]
+    else:
+        lpd=lc.get("power_density_w_m2",legacy_lpd)
+        if isinstance(lpd,bool) or not isinstance(lpd,(int,float)) or not math.isfinite(lpd) or lpd<0: raise ValueError("lighting power density must be finite and non-negative")
+        light_w=lpd*room["area_m2"]
+    if isinstance(light_w,bool) or not isinstance(light_w,(int,float)) or not math.isfinite(light_w) or light_w<0: raise ValueError("lighting installed watts must be finite and non-negative")
+    light_schedule=_profile(lc.get("schedule"),"lighting.schedule",upper=1.0)
+    lighting=[light_w*x*internal_mult for x in light_schedule]
+    lighting_basis = "hourly_schedule" if "schedule" in lc else "constant_full_day_assumption"
+    light_rf=lc.get("radiant_fraction",radiant_fractions["lighting"])
+    if isinstance(light_rf,bool) or not isinstance(light_rf,(int,float)) or not 0<=light_rf<=1: raise ValueError("lighting radiant_fraction must be 0..1")
+    eq_s=[0.0]*24; eq_l=[0.0]*24; eq_r=[0.0]*24; equipment_basis=[]
+    items=ig.get("equipment",[])
+    if not isinstance(items,list): raise ValueError("internal_gains.equipment must be an array")
+    for i,item in enumerate(items):
+        if not isinstance(item,dict): raise ValueError(f"equipment[{i}] must be an object")
+        for required in ("input_w", "heat_to_zone_fraction", "sensible_fraction"):
+            if required not in item: raise ValueError(f"equipment[{i}].{required} is required; do not assume it")
+        watts=item.get("input_w"); qty=item.get("quantity",1); zone=item["heat_to_zone_fraction"]; sf=item["sensible_fraction"]; rf=item.get("radiant_fraction",radiant_fractions["equipment"])
+        for k,v in (("input_w",watts),("quantity",qty)):
+            if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or v<0: raise ValueError(f"equipment[{i}].{k} must be finite and non-negative")
+        for k,v in (("heat_to_zone_fraction",zone),("sensible_fraction",sf),("radiant_fraction",rf)):
+            if isinstance(v,bool) or not isinstance(v,(int,float)) or not math.isfinite(v) or not 0<=v<=1: raise ValueError(f"equipment[{i}].{k} must be 0..1")
+        sched=_profile(item.get("schedule"),f"equipment[{i}].schedule",upper=1.0); equipment_basis.append("hourly_schedule" if "schedule" in item else "constant_full_day_assumption"); base=watts*qty*zone*internal_mult
+        for h,f in enumerate(sched):
+            q=base*f; sensible=q*sf; eq_s[h]+=sensible; eq_l[h]+=q-sensible; eq_r[h]+=sensible*rf
+    legacy=room.get("equipment_w_m2",0)
+    if isinstance(legacy,bool) or not isinstance(legacy,(int,float)) or not math.isfinite(legacy) or legacy<0: raise ValueError("equipment_w_m2 must be finite and non-negative")
+    for h in range(24):
+        q=legacy*room["area_m2"]*internal_mult; eq_s[h]+=q; eq_r[h]+=q*radiant_fractions["equipment"]
+    return dict(occupants=occupants,people_sensible=people_s,people_latent=people_l,lighting=lighting,lighting_radiant_fraction=light_rf,
+                equipment_sensible=eq_s,equipment_latent=eq_l,equipment_radiant_w=eq_r,internal_latent=[people_l[h]+eq_l[h] for h in range(24)],
+                schedule_basis=dict(people=people_basis,lighting=lighting_basis,equipment=equipment_basis or (["legacy_constant_full_day"] if legacy > 0 else [])))
+
 def compute(inp, solar_mult=1.0, internal_mult=1.0, vent_mult=1.0, ti_delta=0.0):
     loc, dc, ind, C = inp["location"], inp["design"], inp["indoor"], inp["constructions"]
     fr = {**DEFAULT_FR, **inp.get("radiant_fractions", {})}; g = inp["gains"]
@@ -90,6 +151,7 @@ def compute(inp, solar_mult=1.0, internal_mult=1.0, vent_mult=1.0, ti_delta=0.0)
         if key not in Hcache: Hcache[key] = radiant_series(r, C)
         H, rts = Hcache[key]; F_rad = {k: H[k] for k in range(24)}
         gain = {c: [0.0] * 24 for c in COMPS}
+        igp = internal_gain_profiles(r, g, fr, internal_mult)
         for n in range(24):
             cz, azs, bn, dh = sol[n]
             for w in r.get("windows", []):
@@ -99,9 +161,9 @@ def compute(inp, solar_mult=1.0, internal_mult=1.0, vent_mult=1.0, ti_delta=0.0)
                     sz = math.sqrt(max(0, 1 - cz * cz)); ct = max(0.0, min(1.0, sz * math.cos(azs - math.radians(w["azimuth"]))))
                     I = I0 + Ib * angular_factor(math.degrees(math.acos(ct)))
                 gain["solar_glass"][n] += w["area_m2"] * w["shgc"] * I; gain["glass_cond"][n] += w["area_m2"] * w["u"] * (to[n] - ti)
-            gain["people"][n] = r.get("people", 0) * g["person_sensible_w"]
-            gain["lighting"][n] = internal_mult * r.get("lighting_w_m2", g.get("lighting_w_m2", 0)) * r["area_m2"]
-            gain["equipment"][n] = internal_mult * r.get("equipment_w_m2", 0) * r["area_m2"]
+            gain["people"][n] = igp["people_sensible"][n]
+            gain["lighting"][n] = igp["lighting"][n]
+            gain["equipment"][n] = igp["equipment_sensible"][n]
         for kind, items in (("walls", r.get("walls", [])), ("roof", [r["roof"]] if r.get("roof") else [])):
             for w in items:
                 lay = C[w["construction"]]["layers"]; alpha = C[w["construction"]].get("absorptance", 0.675)
@@ -113,10 +175,13 @@ def compute(inp, solar_mult=1.0, internal_mult=1.0, vent_mult=1.0, ti_delta=0.0)
                     tsa.append(to[n] + alpha * I / HO - lw - ti)
                 F = harm(lambda k: wall_response(lay, k)); q = apply(tsa, F)
                 for n in range(24): gain[kind][n] += w["area_m2"] * q[n]
-        load = {}; fracs = dict(solar_glass=fr["solar"], glass_cond=fr["conduction"], walls=fr["conduction"], roof=fr["conduction"], people=fr["people"], lighting=fr["lighting"], equipment=fr["equipment"])
+        load = {}; fracs = dict(solar_glass=fr["solar"], glass_cond=fr["conduction"], walls=fr["conduction"], roof=fr["conduction"], people=fr["people"], lighting=igp["lighting_radiant_fraction"], equipment=fr["equipment"])
         for c in COMPS:
             rad = apply([x * fracs[c] for x in gain[c]], F_rad); load[c] = [gain[c][n] * (1 - fracs[c]) + rad[n] for n in range(24)]
-        sens = [sum(load[c][n] for c in COMPS) for n in range(24)]; lat_p = r.get("people", 0) * g["person_latent_w"]
+        # Explicit per-equipment radiant fractions may differ from the legacy equipment default.
+        rad_eq = apply(igp["equipment_radiant_w"], F_rad)
+        load["equipment"] = [gain["equipment"][n] - igp["equipment_radiant_w"][n] + rad_eq[n] for n in range(24)]
+        sens = [sum(load[c][n] for c in COMPS) for n in range(24)]
         # ventilation (worst of listed conditions), instantaneous & constant
         v = vent_mult * (ven["l_s_person"] * r.get("people", 0) + ven["l_s_m2"] * r["area_m2"]) / 1000.0; best = None
         for c in ven["conditions"]:
@@ -124,21 +189,25 @@ def compute(inp, solar_mult=1.0, internal_mult=1.0, vent_mult=1.0, ti_delta=0.0)
             s, l = ps.outdoor_air_load(v, c["db"], wo, ti, wi, p); s, l = max(s, 0), max(l, 0)
             if best is None or s + l > best["total_w"]: best = dict(condition=c["name"], l_s=v * 1000, w_o=wo, sensible_w=s, latent_w=l, total_w=s + l)
         rooms_out.append(dict(name=r["name"], floor=r.get("floor", "F1"), apartment=r.get("apartment", "-"), area_m2=r["area_m2"], people=r.get("people", 0),
-                              gain_w=gain, load_w=load, sens_hourly_w=sens, latent_people_w=lat_p, vent=best, rts=rts, rts_sum=sum(rts), rts_first=rts[:6]))
+                              gain_w=gain, load_w=load, sens_hourly_w=sens, latent_hourly_w=igp["internal_latent"], internal_profiles=igp, vent=best, rts=rts, rts_sum=sum(rts), rts_first=rts[:6]))
     # ---- aggregation ----
     def agg(items, mult=1):
         s = [sum(x["sens_hourly_w"][n] for x in items) * mult for n in range(24)]
-        lat = sum(x["latent_people_w"] for x in items) * mult; vs = sum(x["vent"]["sensible_w"] for x in items) * mult; vl = sum(x["vent"]["latent_w"] for x in items) * mult
-        tot = [s[n] + lat + vs + vl for n in range(24)]; pk = max(range(24), key=lambda n: tot[n])
+        lat = [sum(x["latent_hourly_w"][n] for x in items) * mult for n in range(24)]; vs = sum(x["vent"]["sensible_w"] for x in items) * mult; vl = sum(x["vent"]["latent_w"] for x in items) * mult
+        tot = [s[n] + lat[n] + vs + vl for n in range(24)]; pk = max(range(24), key=lambda n: tot[n])
         comp = {c: sum(x["load_w"][c][pk] for x in items) * mult / 1000 for c in COMPS}
-        return dict(peak_hour=pk + 1, sensible_kw=(s[pk] + vs) / 1000, latent_kw=(lat + vl) / 1000, total_kw=tot[pk] / 1000, vent_kw=(vs + vl) / 1000,
+        return dict(peak_hour=pk + 1, sensible_kw=(s[pk] + vs) / 1000, latent_kw=(lat[pk] + vl) / 1000, total_kw=tot[pk] / 1000, vent_kw=(vs + vl) / 1000,
                     components_kw=comp, hourly_total_kw=[round(t / 1000, 3) for t in tot], area_m2=sum(x["area_m2"] for x in items) * mult,
                     sum_of_member_peaks_kw=None)
     rooms = []
     for x in rooms_out:
-        a = agg([x]); rooms.append(dict(name=x["name"], floor=x["floor"], apartment=x["apartment"], area_m2=x["area_m2"], sensible_kw=a["sensible_kw"], latent_kw=a["latent_kw"], total_kw=a["total_kw"],
+        a = agg([x]); hpk = a["peak_hour"] - 1
+        rooms.append(dict(name=x["name"], floor=x["floor"], apartment=x["apartment"], area_m2=x["area_m2"], sensible_kw=a["sensible_kw"], latent_kw=a["latent_kw"], total_kw=a["total_kw"],
                                         peak_hour=a["peak_hour"], vent_kw=a["vent_kw"], vent_condition=x["vent"]["condition"], vent_l_s=x["vent"]["l_s"], components_kw=a["components_kw"],
-                                        rts_sum=x["rts_sum"], rts_first6=[round(v, 4) for v in x["rts_first"]], gain_peak_w={c: round(x["gain_w"][c][a["peak_hour"] - 1], 1) for c in COMPS}))
+                                        internal_gains_peak_w=dict(people_sensible=x["internal_profiles"]["people_sensible"][hpk], people_latent=x["internal_profiles"]["people_latent"][hpk], lighting=x["internal_profiles"]["lighting"][hpk], equipment_sensible=x["internal_profiles"]["equipment_sensible"][hpk], equipment_latent=x["internal_profiles"]["equipment_latent"][hpk]),
+                                        internal_gains_hourly_w=dict(people_sensible=x["internal_profiles"]["people_sensible"], people_latent=x["internal_profiles"]["people_latent"], lighting=x["internal_profiles"]["lighting"], equipment_sensible=x["internal_profiles"]["equipment_sensible"], equipment_latent=x["internal_profiles"]["equipment_latent"]),
+                                        internal_schedule_basis=x["internal_profiles"]["schedule_basis"],
+                                        rts_sum=x["rts_sum"], rts_first6=[round(v, 4) for v in x["rts_first"]], gain_peak_w={c: round(x["gain_w"][c][hpk], 1) for c in COMPS}))
     apts = {}
     for x in rooms_out: apts.setdefault((x["floor"], x["apartment"]), []).append(x)
     apartments = []
@@ -155,12 +224,21 @@ def compute(inp, solar_mult=1.0, internal_mult=1.0, vent_mult=1.0, ti_delta=0.0)
     bsum = lambda key: sum(f[key] * f["multiplier"] for f in floors)
     # floor values are at each floor's own peak hour; re-evaluate at building peak hour
     sens_b = lat_b = 0.0; comp_b = {c: 0.0 for c in COMPS}
+    ig_keys = ("people_sensible", "people_latent", "lighting", "equipment_sensible", "equipment_latent")
+    ig_b = dict((key, 0.0) for key in ig_keys)
+    ig_hourly = dict((key, [0.0] * 24) for key in ig_keys)
     for f in floors:
         it = [x for x in rooms_out if x["floor"] == f["name"]]; m = f["multiplier"]
         sens_b += (sum(x["sens_hourly_w"][pk] + x["vent"]["sensible_w"] for x in it)) * m / 1000
-        lat_b += (sum(x["latent_people_w"] + x["vent"]["latent_w"] for x in it)) * m / 1000
+        lat_b += (sum(x["latent_hourly_w"][pk] + x["vent"]["latent_w"] for x in it)) * m / 1000
         for c in COMPS: comp_b[c] += sum(x["load_w"][c][pk] for x in it) * m / 1000
-    building = dict(peak_hour=pk + 1, sensible_kw=sens_b, latent_kw=lat_b, total_kw=sens_b + lat_b, components_kw=comp_b, hourly_total_kw=[round(t, 3) for t in tot],
+        for x in it:
+            ip = x["internal_profiles"]
+            for key in ig_keys:
+                series = ip[key]
+                ig_b[key] += series[pk] * m / 1000
+                for h in range(24): ig_hourly[key][h] += series[h] * m / 1000
+    building = dict(peak_hour=pk + 1, sensible_kw=sens_b, latent_kw=lat_b, total_kw=sens_b + lat_b, components_kw=comp_b, internal_gains_kw=ig_b, internal_gains_hourly_kw=ig_hourly, hourly_total_kw=[round(t, 3) for t in tot],
                     sum_of_floor_peaks_kw=bsum("total_kw"), area_m2=bsum("area_m2"), floors=sum(f["multiplier"] for f in floors))
     building["total_tr"] = building["total_kw"] / 3.517; building["total_btuh"] = building["total_kw"] * 3412.14
     building["w_per_m2_sanity_only"] = building["total_kw"] * 1000 / building["area_m2"] if building["area_m2"] else None
