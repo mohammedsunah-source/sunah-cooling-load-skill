@@ -47,7 +47,7 @@ def fetch(lat, lon, day, timezone="auto", timeout=45):
             "provider": "Open-Meteo Historical Weather API",
             "dataset": "ERA5 hourly reanalysis",
             "api_url": url, "timezone": data.get("timezone", timezone),
-            "latitude": lat, "longitude": lon, "elevation_m": data.get("elevation"),
+            "requested_latitude": lat, "requested_longitude": lon, "grid_latitude": data.get("latitude"), "grid_longitude": data.get("longitude"), "elevation_m": data.get("elevation"),
             "date": day, "hourly_resolution": "1 hour",
             "retrieved_at_utc": datetime.utcnow().isoformat(timespec="seconds") + "Z",
             "classification": "Weather-Based historical reanalysis; not measured station data and not ASHRAE percentile design weather",
