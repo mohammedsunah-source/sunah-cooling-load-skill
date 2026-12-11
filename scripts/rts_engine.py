@@ -9,6 +9,7 @@ Simplifications to declare in reports: Hottel clear-sky solar (unless measured d
 (no separate solar RTS), partitions/floor/ceiling modelled as adiabatic mass, no ground contact, no infiltration unless supplied.
 Usage: rts_engine.py input.json -o result.json [--sensitivity]   (schema: references/calculation-method.md)"""
 import json, math, cmath, argparse, os, sys
+from datetime import datetime
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cooling_calc import solar_geometry, hottel, surface_irr, RANGE_FRAC
 import psychro as ps
@@ -140,8 +141,15 @@ def compute(inp, solar_mult=1.0, internal_mult=1.0, vent_mult=1.0, ti_delta=0.0)
     # scripts/weather_fetch.py and contains local hour-ending records.
     to, sol = [], []
     weather = dc.get("weather_profile")
+    solar_doy = dc["doy"]
     if weather:
         hourly = weather.get("hourly", {})
+        source = weather.get("weather_source", {})
+        if source.get("date"):
+            solar_doy = datetime.strptime(source["date"], "%Y-%m-%d").timetuple().tm_yday
+        for key, actual in (("latitude", loc["lat"]), ("longitude", loc["lon"])):
+            if key in source and abs(float(source[key]) - float(actual)) > 0.02:
+                raise ValueError(f"Weather profile {key} does not match project location")
         tseries = hourly.get("dry_bulb_c")
         if not isinstance(tseries, list) or len(tseries) != 24 or any(not isinstance(x,(int,float)) for x in tseries):
             raise ValueError("design.weather_profile.hourly.dry_bulb_c must contain 24 numeric values")
@@ -152,7 +160,7 @@ def compute(inp, solar_mult=1.0, internal_mult=1.0, vent_mult=1.0, ti_delta=0.0)
             raise ValueError("Weather solar series must contain 24 non-negative numeric values")
     for h in range(1, 25):
         to.append(float(weather["hourly"]["dry_bulb_c"][h-1]) if weather else dc["db"] - dc["range"] * RANGE_FRAC[h - 1])
-        cz, alt, azs = solar_geometry(loc["lat"], loc["lon"], loc["tz"], dc["doy"], h - 0.5)
+        cz, alt, azs = solar_geometry(loc["lat"], loc["lon"], loc["tz"], solar_doy, h - 0.5)
         if weather:
             bn, dh = float(weather["hourly"]["beam_normal_w_m2"][h-1]), float(weather["hourly"]["diffuse_horizontal_w_m2"][h-1])
         else:
