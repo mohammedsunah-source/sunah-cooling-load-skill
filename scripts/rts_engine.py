@@ -287,7 +287,7 @@ def compute(inp, solar_mult=1.0, internal_mult=1.0, vent_mult=1.0, ti_delta=0.0)
     elif basis_complete:
         status = "final"
     else:
-        status = "preliminary" if solar_basis == "open_model" or not design_weather else "design-level"
+        status = "preliminary"
     return dict(method="ASHRAE Radiant Time Series procedure computed from layer properties (periodic response factors + zone heat-balance radiant series). Hourly design day.",
                 status=status, design_basis=basis if basis_complete else None, solar_basis=solar_basis, weather_classification=("historical_reanalysis" if historical_reanalysis else ("design_percentile" if design_weather else "unverified")),
                 weather_source=(weather.get("weather_source") if weather else None),
