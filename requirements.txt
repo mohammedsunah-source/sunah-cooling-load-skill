@@ -3,3 +3,8 @@ matplotlib
 numpy
 scipy
 Pillow
+openpyxl
+ezdxf
+PyMuPDF
+ifcopenshell
+PyYAML

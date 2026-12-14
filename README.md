@@ -1,35 +1,46 @@
-# SUNAH Cooling Load AI
+# SUNAH Integrated Engineering AI
 
-A portable, skills-only HVAC cooling-load assistant for **ChatGPT and Claude**. Upload the skill ZIP to a supported skill interface; no MCP server, OAuth setup, Render deployment, or plugin manifest is required.
+A portable engineering skill for **ChatGPT and Claude**, combining the original HVAC cooling-load workflow with the SUNAH Project Estimator AI module.
 
-## What the skill does
-- Extracts room geometry, areas, openings and text from DXF drawings.
-- Identifies the governing code and authority having jurisdiction for the project location.
-- Researches code, climate, envelope, ventilation and internal-load inputs, recording sources and assumptions.
-- Calculates room, zone, floor and building cooling loads using the documented ASHRAE Radiant Time Series workflow, including hourly occupancy, lighting and equipment profiles with sensible/latent source breakdowns.
-- Audits inputs and results, flags missing or inconsistent data, and prepares an English PDF report when the host can execute the included scripts and dependencies.
+## Capabilities
 
-## Skill contents
-- `SKILL.md` — main instructions and workflow.
-- `references/` — calculation method, CAD extraction, value classification and report structure.
-- `scripts/` — DXF extraction, RTS engine, audits, psychrometrics, heat maps and PDF report generation.
-- `assets/` — SUNAH branding.
-- `examples/` — illustrative input fixtures.
-- `validation/` — internal checks and benchmark comparison notes.
+### HVAC cooling-load engineering
+- DXF room geometry, areas, openings and drawing text extraction.
+- Governing-code and AHJ identification, climate/envelope/ventilation research.
+- Room, zone, floor and building cooling-load calculations using the documented ASHRAE Radiant Time Series workflow.
+- Audits, traceable assumptions, heat maps and English PDF reports.
+
+### MEP project estimating and delivery
+- BOQ validation, scope/unit checks and duplicate detection.
+- DXF/IFC drawing inventory, takeoff and drawing-to-BOQ reconciliation.
+- Quotation normalization, commercial comparison, cost build-up and procurement support.
+- Vendor prequalification, material submittals and construction project planning (CPM foundation).
+
+## Repository layout
+
+- `SKILL.md` — umbrella skill and task routing.
+- `scripts/`, `references/`, `assets/`, `examples/`, `validation/` — cooling-load engine and supporting resources.
+- `project-estimator/` — integrated SUNAH Project Estimator AI v1.10.8 source, including its own `SKILL.md`, deterministic scripts, tests, references, templates and CPM foundation.
+- `INTEGRATION.md` — integration scope, source revisions and known exclusions.
+
+The two engineering workflows remain separated in code and evidence. Root `scripts/` is the cooling-load engine; `project-estimator/scripts/` is the BOQ/takeoff/estimating engine.
 
 ## Install
-Download the standalone skill ZIP from the repository's GitHub Actions artifact or Releases, then upload it through the Skills interface supported by your ChatGPT or Claude account.
-The ZIP has `SKILL.md` at its root with its supporting folders alongside it. There is no plugin ZIP and no MCP service in this repository.
 
-## Runtime requirements and limitations
-The skill instructions are portable across ChatGPT and Claude. Actual execution of the included Python scripts and PDF generation requires a host runtime that supports file access and Python execution. Install dependencies from `requirements.txt` where needed. If the host cannot execute scripts, it must say so and must not claim that DXF extraction, calculation scripts, or PDF export ran.
-The DXF extractor does not imply DWG support. The BESTEST/ASHRAE 140 comparison is informal and limited; it is not certification or full annual validation. Outputs are engineering decision-support and require qualified engineer review before design, procurement or construction.
-
-## Build the skill ZIP
+Build the combined skill archive:
 ```bash
 python packaging/build_packages.py
 ```
-Output: `dist/SUNAH-Cooling-Load-AI-Skill.zip`.
+The ZIP keeps the umbrella `SKILL.md` at its root and includes `project-estimator/` as a supporting module. Upload it through the Skills interface supported by your ChatGPT or Claude account.
+
+## Runtime requirements and limitations
+
+Install Python dependencies with `pip install -r requirements.txt`. The host must provide file access and Python execution to run the scripts and generate reports/workbooks. If the host cannot execute a script or inspect an output, it must disclose that limitation and must not claim the operation succeeded.
+
+PDF remains a supporting document format only; it is not an accepted drawing input for geometry extraction, measurement, takeoff or drawing-to-BOQ reconciliation. DWG, RVT and DGN require a documented supported conversion. See `project-estimator/docs/DRAWING_FORMAT_SUPPORT.md`.
+
+The ASHRAE 140 comparison for the cooling-load engine is informal and limited, not certification or full annual validation. The CPM module is a relative-offset foundation, not a complete contractual schedule. All outputs require qualified engineering review before design, procurement or construction.
 
 ## License
-MIT. See `LICENSE`.
+
+See `LICENSE` and `project-estimator/LICENSE` for the included source licenses.
