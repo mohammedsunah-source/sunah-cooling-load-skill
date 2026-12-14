@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SUNAH Cooling Load</title>
+<meta name="claude:search" content="Product website for SUNAH Cooling Load, an AI skill that turns architectural CAD drawings into an HVAC cooling load study and PDF report. White page with a bold yellow accent, a floor-plan illustration shaded by room heat gain, feature list, how-it-works steps and links to privacy policy, terms and support. A software landing page for an engineering calculator plugin.">
+<meta name="description" content="SUNAH Cooling Load turns architectural CAD drawings into a room-by-room HVAC cooling load study and a professional engineering PDF report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="w">
+<a class="brand" href="index.html"><i></i>SUNAH Cooling Load</a>
+<nav><a href="index.html" aria-current="page">Home</a><a href="support.html">Support</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></nav>
+</div></header>
+
+<style>
+.hero{padding-block:44px 56px}
+.hero .w{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px;align-items:center}
+.hero p.lead{font-size:19px;color:var(--mute);margin:0 0 26px}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.plan{background:var(--card);border-radius:16px;padding:18px;border:1px solid var(--line)}
+.plan svg{width:100%;height:auto;display:block}
+.plan small{display:block;margin-top:8px;color:var(--mute);font-size:13px}
+@media(max-width:820px){.hero .w{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="hero"><div class="w">
+<div>
+<h1>From AutoCAD plans to a finished cooling load report</h1>
+<p class="lead">An AI skill for HVAC engineers. It reads your architectural drawings, applies the governing code, calculates loads room by room and issues a professional engineering PDF.</p>
+<div class="cta">
+<a class="btn" href="https://github.com/mohammedsunah-source/sunah-cooling-load-skill">View on GitHub</a>
+<a class="btn alt" href="support.html">Get support</a>
+</div>
+</div>
+<div class="plan" role="img" aria-label="Floor plan with rooms shaded by cooling load">
+<svg viewBox="0 0 420 280" font-family="Manrope,sans-serif" font-size="12">
+<rect x="6" y="6" width="408" height="268" fill="none" stroke="currentColor" stroke-width="4"/>
+<rect x="8" y="8" width="160" height="130" fill="#ffd84a"/>
+<rect x="168" y="8" width="130" height="130" fill="#ffd84a" opacity=".55"/>
+<rect x="298" y="8" width="114" height="130" fill="#ffd84a" opacity=".3"/>
+<rect x="8" y="138" width="120" height="134" fill="#ffd84a" opacity=".4"/>
+<rect x="128" y="138" width="170" height="134" fill="#ffd84a" opacity=".75"/>
+<rect x="298" y="138" width="114" height="134" fill="#ffd84a" opacity=".2"/>
+<g stroke="currentColor" stroke-width="2.5" fill="none">
+<path d="M168 6v132M298 6v266M6 138h408M128 138v134"/>
+</g>
+<g fill="#101418" font-weight="700">
+<text x="20" y="32">Majlis · west facade</text><text x="20" y="52" font-size="20">4.8 TR</text>
+<text x="180" y="32">Living</text><text x="180" y="52" font-size="20">2.9 TR</text>
+<text x="140" y="162">Office · glazing</text><text x="140" y="182" font-size="20">3.6 TR</text>
+</g>
+<g fill="currentColor" font-weight="600">
+<text x="310" y="32">Bedroom</text><text x="310" y="50">1.6 TR</text>
+<text x="20" y="162">Kitchen</text><text x="20" y="180">2.2 TR</text>
+<text x="310" y="162">Store</text><text x="310" y="180">0.9 TR</text>
+</g>
+</svg>
+<small>Illustration with sample values.</small>
+</div>
+</div></section>
+
+<style>
+.band{background:#101418;color:#eef1f4;padding-block:52px}
+.band h2{margin-top:0;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:22px;margin-top:22px}
+.grid div{border-top:3px solid #ffd84a;padding-top:14px}
+.grid b{display:block;font-size:17px;margin-bottom:4px;color:#fff}
+.grid p{margin:0;color:#c3cbd3}
+</style>
+<section class="band"><div class="w">
+<h2>What it does</h2>
+<div class="grid">
+<div><b>Reads your drawings</b><p>Extracts rooms, areas, walls, glazing and orientation from DXF files, and from DWG or PDF where tools allow.</p></div>
+<div><b>Finds the right code</b><p>Identifies the governing standard for the project location: SBC, ASHRAE, CIBSE, EN/ISO or IMC/IECC.</p></div>
+<div><b>Asks once</b><p>Lists every genuinely missing input in a single message instead of a long back-and-forth.</p></div>
+<div><b>Calculates every level</b><p>Sensible and latent loads for each room, zone, floor and the whole building, in TR, kW and BTU/h.</p></div>
+<div><b>Issues the report</b><p>A structured engineering PDF report in English, ready for review by the responsible engineer.</p></div>
+</div>
+</div></section>
+
+<style>
+.steps{padding-block:52px}
+.steps ol{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:14px}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:start;max-width:none}
+.steps li span{width:44px;height:44px;border-radius:50%;background:var(--y);color:#101418;font-weight:800;display:grid;place-items:center}
+.steps li p{margin:8px 0 0}
+</style>
+<section class="steps"><div class="w">
+<h2 style="margin-top:0">How it works</h2>
+<ol>
+<li><span>1</span><p><b>Install the skill</b> in your AI assistant from the GitHub repository or the plugin directory.</p></li>
+<li><span>2</span><p><b>Upload your plan</b> and state the project location and building use.</p></li>
+<li><span>3</span><p><b>Answer the one list</b> of missing inputs the skill sends back.</p></li>
+<li><span>4</span><p><b>Receive the PDF report</b> with room-by-room loads, assumptions and totals.</p></li>
+</ol>
+<div class="note">Results are a design aid. A qualified, licensed engineer must review and approve every calculation before it is used for design, procurement or construction.</div>
+</div></section>
+
+<footer><div class="w">
+<span>© 2026 Eng. Mohammed Sunah · Saudi Arabia</span>
+<nav><a href="support.html">Support</a><a href="privacy.html">Privacy policy</a><a href="terms.html">Terms of service</a></nav>
+</div></footer>
+</body>
+</html>
