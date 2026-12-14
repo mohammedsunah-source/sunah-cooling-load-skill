@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / 'dist'
-INCLUDE_DIRS = ('scripts', 'references', 'assets', 'examples', 'validation')
+INCLUDE_DIRS = ('scripts', 'references', 'assets', 'examples', 'validation', 'project-estimator')
 INCLUDE_FILES = ('SKILL.md', 'LICENSE', 'requirements.txt')
 
 def validate() -> None:
@@ -24,7 +24,7 @@ def validate() -> None:
     for rel in INCLUDE_DIRS:
         if not (ROOT / rel).is_dir():
             raise SystemExit(f'ERROR: required directory is missing: {rel}')
-    for rel in ('scripts/rts_engine.py', 'scripts/dxf_extract.py', 'scripts/audit.py', 'scripts/build_report.py'):
+    for rel in ('scripts/rts_engine.py', 'scripts/dxf_extract.py', 'scripts/audit.py', 'scripts/build_report.py', 'project-estimator/SKILL.md', 'project-estimator/scripts/dxf_takeoff.py', 'project-estimator/scripts/reconcile.py', 'project-estimator/planning/cpm.py'):
         if not (ROOT / rel).is_file():
             raise SystemExit(f'ERROR: required skill component is missing: {rel}')
 

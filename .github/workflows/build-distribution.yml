@@ -16,6 +16,8 @@ on:
       - 'assets/**'
       - 'examples/**'
       - 'validation/**'
+      - 'project-estimator/**'
+      - 'INTEGRATION.md'
 
 jobs:
   build:

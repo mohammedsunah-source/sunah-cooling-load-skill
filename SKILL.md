@@ -1,6 +1,6 @@
 ---
 name: sunah-cooling-load-ai
-description: Engineering cooling-load skill (SUNAH). Extracts data from CAD drawings (DXF first; DWG/PDF when tools allow), identifies the governing code/AHJ worldwide (SBC, ASHRAE, CIBSE, EN/ISO, IMC/IECC), looks up thermal properties, climate and ventilation data from codes and open sources, lists ALL genuinely missing inputs in ONE single message, calculates room/zone/floor/building cooling loads, and issues a final professional PDF report (always in English). Use whenever the user mentions cooling load, heat gain, حمل التبريد، أحمال التبريد، حساب الأحمال الحرارية، DXF/CAD plans for HVAC, U-value/SHGC lookup, TR/kW/BTU-h sizing, or an HVAC load calculation report - even if they do not say "skill" or "report".
+description: "Integrated SUNAH engineering skill for HVAC cooling-load studies and MEP project estimating: BOQ validation, DXF/IFC takeoff, drawing reconciliation, quotations, procurement, material submittals and project planning (CPM). Use for cooling loads, MEP estimates, BOQs, takeoffs and construction schedules."
 ---
 
 # SUNAH Cooling Load AI
@@ -147,3 +147,20 @@ After building, open the PDF pages as images and check the logo, tables and alig
 - `references/report-structure.md` - report.json schema and section list
 - Scripts: `dxf_extract.py`, `psychro.py` (ASHRAE Ch.1, self-checked), `rts_engine.py` (RTS), `selftest.py`, `audit.py`, `assemble_report.py`, `build_report.py`, `sunah_logo.py`, `cooling_calc.py` (quick estimate only)
 - `examples/test_fixture/input_rts.json` - full pipeline fixture (illustrative numbers, not project data)
+
+
+## 6. Integrated MEP estimating and project planning
+
+This skill also includes the SUNAH Project Estimator AI module under `project-estimator/`. Use it for:
+- MEP BOQ validation, quantity/unit checks, duplicate detection and scope review.
+- DXF/IFC drawing inventory, quantity takeoff and drawing-to-BOQ reconciliation.
+- Quotation normalization/comparison, cost build-up, vendor review and material submittals.
+- Construction project planning using WBS/CPM foundations and related estimating workflows.
+
+**Mandatory routing:** For any estimating, BOQ, procurement, material-submittal, drawing-reconciliation or construction-scheduling task, read `project-estimator/SKILL.md` and the relevant specialized guidance in `project-estimator/boq.md`, `project-estimator/dxf.md`, `project-estimator/engineering.md`, `project-estimator/reporting.md`, `project-estimator/security.md` and `project-estimator/testing.md` as applicable. Treat `project-estimator/` as the working directory for its scripts and relative paths; do not confuse its DXF/IFC quantity readers with the cooling-load DXF extractor in the root `scripts/` directory.
+
+For tasks combining cooling-load calculations with BOQ/cost/schedule work, apply both workflows and keep their evidence registers, assumptions and outputs distinct. Do not infer BOQ quantities from a cooling-load result or use a preliminary takeoff as an approved estimate.
+
+**CPM capability boundary:** The included `project-estimator/planning/cpm.py` supports FS, SS, FF and SF dependencies with integer durations/lags and calculates relative early/late offsets, float and a representative critical path. It does not yet provide calendar dates, working calendars, productivity-derived durations, resource leveling, cost loading, baselines, progress, earned value or delay analysis. Never describe it as a complete contractual scheduling system.
+
+The estimator remains engineering decision-support. Preserve source data, trace every material quantity/price/assumption, and require qualified engineering/commercial review before design, procurement or construction decisions.
