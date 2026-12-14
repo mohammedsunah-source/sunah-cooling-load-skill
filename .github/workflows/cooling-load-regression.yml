@@ -82,6 +82,25 @@ jobs:
           python tests/stress_20000_offers.py 20000
       - name: Compile estimator modules
         run: python -m compileall -q planning scripts tests
+      - name: Build and verify combined skill archive
+        run: |
+          cd ..
+          python packaging/build_packages.py
+          python - <<'PY'
+          from zipfile import ZipFile
+          archive = "dist/SUNAH-Cooling-Load-AI-Skill.zip"
+          required = {
+              "SKILL.md",
+              "project-estimator/SKILL.md",
+              "project-estimator/scripts/dxf_takeoff.py",
+              "project-estimator/planning/cpm.py",
+          }
+          with ZipFile(archive) as package:
+              names = set(package.namelist())
+          missing = sorted(required - names)
+          assert not missing, f"Combined package missing: {missing}"
+          print(f"Combined skill archive verified: {len(names)} files")
+          PY
 
   project-estimator-legacy-hostile-harness:
     runs-on: ubuntu-latest
